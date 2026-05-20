@@ -18,26 +18,29 @@ export default async function BlogPage() {
 
   return (
     <PortfolioExperience initialFocusId="blog" isDeepLink>
-      <section className="detail-page">
-        <p className="eyebrow">{locale === "en" ? "Static MDX field" : "Vùng MDX tĩnh"}</p>
-        <h2>{locale === "en" ? "Blog" : "Bài viết"}</h2>
-        <p className="lead">
-          {locale === "en"
-            ? "Six cornerstone posts from the existing chatbot content library."
-            : "Sáu bài cornerstone từ thư viện nội dung chatbot hiện có."}
-        </p>
-        <div className="blog-grid">
+      <section className="page-shell">
+        <header className="page-intro">
+          <p className="eyebrow">{locale === "en" ? "Static MDX field" : "Vùng MDX tĩnh"}</p>
+          <h1>{locale === "en" ? "Blog" : "Bài viết"}</h1>
+          <p className="hero-lede">
+            {locale === "en"
+              ? "Six cornerstone posts from the existing chatbot content library, kept static for speed and reliability."
+              : "Sáu bài cornerstone từ thư viện nội dung chatbot hiện có, giữ static để nhanh và ổn định."}
+          </p>
+        </header>
+
+        <div className="blog-grid blog-grid-large">
           {posts.map((post) => (
             <Link className="blog-card" key={post.slug} href={`/blog/${post.slug}`}>
               {post.featuredImage ? (
-                <Image src={post.featuredImage} alt="" width={640} height={360} sizes="(max-width: 760px) 100vw, 33vw" />
+                <Image src={post.featuredImage} alt="" width={760} height={440} sizes="(max-width: 760px) 100vw, 50vw" />
               ) : null}
               <div>
                 <p className="eyebrow">{post.category ?? "Blog"} · {post.readTime ?? 6} min</p>
-                <h3>{post.title}</h3>
+                <h2>{post.title}</h2>
                 <p>{post.description}</p>
                 <span className="card-link">
-                  {locale === "en" ? "Read" : "Đọc"}
+                  {locale === "en" ? "Read article" : "Đọc bài"}
                   <ArrowRight aria-hidden="true" size={16} />
                 </span>
               </div>

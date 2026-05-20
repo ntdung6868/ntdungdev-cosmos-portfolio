@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, Rocket, ShieldCheck } from "lucide-react";
+import type { CSSProperties } from "react";
 import { PortfolioExperience } from "@/components/PortfolioExperience";
 import { getProjects } from "@/lib/projects";
 import { getRequestLocale, t } from "@/lib/locale";
@@ -17,57 +18,88 @@ export default async function ProjectsPage() {
   const projects = getProjects();
   const personalNodes = getPersonalProjectNodes();
   const contributionNodes = getContributionNodes();
+  const personalProjects = projects.filter((project) => project.authorship === "personal");
+  const contributionProjects = projects.filter((project) => project.authorship === "contribution");
 
   return (
     <PortfolioExperience initialFocusId="projects-hub" isDeepLink>
-      <section className="detail-page">
-        <p className="eyebrow">{locale === "en" ? "Builder orbit" : "Quỹ đạo builder"}</p>
-        <h2>{locale === "en" ? "Projects" : "Dự án"}</h2>
-        <p className="lead">
-          {locale === "en"
-            ? "Personal projects stay in the main orbit. Contributions and active forks stay in the outer belt."
-            : "Dự án cá nhân nằm ở quỹ đạo chính. Đóng góp và fork đang làm nằm ở vành đai ngoài."}
-        </p>
+      <section className="page-shell">
+        <header className="page-intro">
+          <p className="eyebrow">{locale === "en" ? "Builder orbit" : "Quỹ đạo builder"}</p>
+          <h1>{locale === "en" ? "Projects" : "Dự án"}</h1>
+          <p className="hero-lede">
+            {locale === "en"
+              ? "Personal products live in the main orbit. Contribution and fork work stays clearly labeled in the outer belt."
+              : "Sản phẩm cá nhân nằm ở quỹ đạo chính. Đóng góp và fork được ghi rõ ở vành đai ngoài."}
+          </p>
+        </header>
 
-        <div className="project-grid">
-          {personalNodes.map((node) => {
-            const project = projects.find((item) => item.slug === node.slug);
+        <div className="section-heading editorial-heading">
+          <p className="eyebrow">{locale === "en" ? "Personal projects" : "Dự án cá nhân"}</p>
+          <h2>{locale === "en" ? "Owned products and tools." : "Sản phẩm và công cụ mình sở hữu."}</h2>
+        </div>
+
+        <div className="case-grid">
+          {personalProjects.map((project, index) => {
+            const node = personalNodes.find((item) => item.slug === project.slug);
             return (
-              <Link className="project-card" key={node.id} href={node.route}>
-                <div className="card-orb" style={{ background: node.visual.primaryColor, color: node.visual.primaryColor }} />
-                <div className="card-meta">
-                  <span>{project?.year ?? "2026"}</span>
-                  <span>{project?.role ?? "Creator"}</span>
-                  <span>{project?.status ?? "Active"}</span>
-                </div>
-                <h3>{t(node.label, locale)}</h3>
-                <p>{t(node.summary, locale)}</p>
-                <p className="impact-line">{project ? t(project.impact, locale) : t(node.summary, locale)}</p>
-                <div className="tag-row compact">
-                  {(project?.tech ?? []).slice(0, 4).map((tech) => <span key={tech}>{tech}</span>)}
+              <Link
+                className={`case-card tone-${project.visualTone}`}
+                key={project.slug}
+                href={`/projects/${project.slug}`}
+                style={{ "--accent": node?.visual.primaryColor ?? "#22d3ee" } as CSSProperties}
+              >
+                <div className="case-number">{String(index + 1).padStart(2, "0")}</div>
+                <div className="case-content">
+                  <div className="case-meta">
+                    <span>{project.year}</span>
+                    <span>{project.status}</span>
+                    <span>{project.role}</span>
+                  </div>
+                  <h3>{project.title}</h3>
+                  <p>{t(project.summary, locale)}</p>
+                  <p className="impact-line">{t(project.impact, locale)}</p>
+                  <div className="tag-row compact">
+                    {project.tech.slice(0, 5).map((tech) => (
+                      <span key={tech}>{tech}</span>
+                    ))}
+                  </div>
                 </div>
                 <span className="card-link">
-                  {locale === "en" ? "View case" : "Xem case"}
-                  <ArrowRight aria-hidden="true" size={16} />
+                  <Rocket aria-hidden="true" size={16} />
+                  {locale === "en" ? "Open case" : "Mở case"}
                 </span>
               </Link>
             );
           })}
         </div>
 
-        <div className="section-heading inner-heading">
-          <p className="eyebrow">{locale === "en" ? "Outer asteroid belt" : "Vành đai tiểu hành tinh"}</p>
-          <h3>{locale === "en" ? "Contributions & forks I actively work on" : "Đóng góp & fork mình đang làm"}</h3>
-        </div>
-        <div className="section-grid two-col">
-          {contributionNodes.map((node) => (
-            <Link className="feature-card contribution-card" key={node.id} href={node.route}>
-              <ShieldCheck aria-hidden="true" size={20} />
-              <h3>{t(node.label, locale)}</h3>
-              <p>{t(node.summary, locale)}</p>
-            </Link>
-          ))}
-        </div>
+        <section className="contribution-section inner-section">
+          <div className="section-heading">
+            <p className="eyebrow">{locale === "en" ? "Outer asteroid belt" : "Vành đai tiểu hành tinh"}</p>
+            <h2>{locale === "en" ? "Contributions & forks I actively work on" : "Đóng góp & fork mình đang làm"}</h2>
+            <p>
+              {locale === "en"
+                ? "Honest authorship matters: these are contribution/fork entries, not original personal products."
+                : "Minh bạch ownership rất quan trọng: đây là mục đóng góp/fork, không phải sản phẩm cá nhân gốc."}
+            </p>
+          </div>
+          <div className="contribution-list">
+            {contributionProjects.map((project) => {
+              const node = contributionNodes.find((item) => item.slug === project.slug);
+              return (
+                <Link className="contribution-item" key={project.slug} href={`/projects/${project.slug}`}>
+                  <ShieldCheck aria-hidden="true" size={19} />
+                  <div>
+                    <strong>{node ? t(node.label, locale) : project.title}</strong>
+                    <span>{t(project.summary, locale)}</span>
+                  </div>
+                  <ArrowRight aria-hidden="true" size={16} />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
       </section>
     </PortfolioExperience>
   );

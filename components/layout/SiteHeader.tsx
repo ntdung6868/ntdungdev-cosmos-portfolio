@@ -8,8 +8,8 @@ import { siteIdentity } from "@/content/portfolio";
 
 const nav = [
   { href: "/about", en: "About", vi: "Giới thiệu" },
+  { href: "/projects", en: "Work", vi: "Sản phẩm" },
   { href: "/skills", en: "Skills", vi: "Kỹ năng" },
-  { href: "/projects", en: "Projects", vi: "Dự án" },
   { href: "/experience", en: "Experience", vi: "Kinh nghiệm" },
   { href: "/blog", en: "Blog", vi: "Bài viết" },
   { href: "/contact", en: "Contact", vi: "Liên hệ" },
@@ -25,7 +25,6 @@ export function SiteHeader() {
       <Link className="brand-mark" href="/" aria-label="Tri Dung Nguyen home">
         <Sparkles aria-hidden="true" size={17} />
         <span>Tri Dung</span>
-        <small>AI Engineer</small>
       </Link>
 
       <nav className="main-nav" aria-label="Main navigation">
@@ -41,32 +40,20 @@ export function SiteHeader() {
 
       <div className="header-actions">
         <button
-          className="icon-button"
+          className="header-button"
           type="button"
           onClick={() => setLocale(nextLocale)}
           aria-label={locale === "en" ? "Switch to Vietnamese" : "Đổi sang tiếng Anh"}
           title={locale === "en" ? "Switch to Vietnamese" : "Đổi sang tiếng Anh"}
         >
-          <Languages aria-hidden="true" size={18} />
+          <Languages aria-hidden="true" size={17} />
           <span>{nextLocale.toUpperCase()}</span>
         </button>
-        <a
-          className="icon-button hide-mobile"
-          href={siteIdentity.contacts.github}
-          aria-label="GitHub"
-          target="_blank"
-          rel="noreferrer"
-          title="GitHub"
-        >
-          <Code2 aria-hidden="true" size={18} />
+        <a className="header-button hide-mobile" href={siteIdentity.contacts.github} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
+          <Code2 aria-hidden="true" size={17} />
         </a>
-        <a
-          className="icon-button hide-mobile"
-          href={`mailto:${siteIdentity.contacts.email}`}
-          aria-label="Email"
-          title="Email"
-        >
-          <Mail aria-hidden="true" size={18} />
+        <a className="header-button hide-mobile" href={`mailto:${siteIdentity.contacts.email}`} aria-label="Email" title="Email">
+          <Mail aria-hidden="true" size={17} />
         </a>
       </div>
     </header>

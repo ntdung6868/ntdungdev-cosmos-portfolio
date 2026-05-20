@@ -6,8 +6,8 @@ import { getRequestLocale } from "@/lib/locale";
 import { createMetadata } from "@/lib/seo";
 
 export const metadata = createMetadata({
-  title: "Cosmos Portfolio",
-  description: "Tri Dung Nguyen's interactive 3D cosmos portfolio for AI engineering, automation, web products, and builder-first projects.",
+  title: "Tri Dung Nguyen | Technical AI Engineer",
+  description: "Tri Dung Nguyen builds AI automation, chatbots, developer tools, and practical web products that ship.",
 });
 
 export default async function HomePage() {

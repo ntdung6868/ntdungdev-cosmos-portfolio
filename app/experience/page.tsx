@@ -1,3 +1,4 @@
+import { LockKeyhole } from "lucide-react";
 import { PortfolioExperience } from "@/components/PortfolioExperience";
 import { experienceEntries } from "@/content/experience";
 import { getRequestLocale, t } from "@/lib/locale";
@@ -14,23 +15,39 @@ export default async function ExperiencePage() {
 
   return (
     <PortfolioExperience initialFocusId="experience" isDeepLink>
-      <section className="detail-page">
-        <p className="eyebrow">{locale === "en" ? "Work timeline" : "Dòng thời gian công việc"}</p>
-        <h2>{locale === "en" ? "Experience" : "Kinh nghiệm"}</h2>
-        <div className="timeline">
+      <section className="page-shell">
+        <header className="page-intro">
+          <p className="eyebrow">{locale === "en" ? "Work timeline" : "Dòng thời gian công việc"}</p>
+          <h1>{locale === "en" ? "Experience" : "Kinh nghiệm"}</h1>
+          <p className="hero-lede">
+            {locale === "en"
+              ? "A builder path from frontend delivery into AI automation, chatbot systems, and internal operations tooling."
+              : "Hành trình builder từ frontend sang AI automation, chatbot system và công cụ vận hành nội bộ."}
+          </p>
+        </header>
+
+        <div className="timeline timeline-large">
           {experienceEntries.map((entry) => (
             <article className="timeline-item" key={entry.id}>
               <div>
                 <p className="eyebrow">{t(entry.displayDate, locale)}</p>
-                <h3>{t(entry.title, locale)} · {entry.company}</h3>
+                <h2>{t(entry.title, locale)} · {entry.company}</h2>
                 <p>{t(entry.summary, locale)}</p>
+                <div className="tag-row compact">
+                  {entry.tech.map((tech) => (
+                    <span key={tech}>{tech}</span>
+                  ))}
+                </div>
                 <ul>
                   {entry.highlights.map((highlight) => (
                     <li key={highlight.en}>{t(highlight, locale)}</li>
                   ))}
                 </ul>
                 {entry.confidentiality?.isPrivate ? (
-                  <p className="authorship-note">{t(entry.confidentiality.note, locale)}</p>
+                  <p className="authorship-note">
+                    <LockKeyhole aria-hidden="true" size={16} />
+                    {t(entry.confidentiality.note, locale)}
+                  </p>
                 ) : null}
               </div>
             </article>

@@ -10,7 +10,8 @@ export function createMetadata(input: {
   image?: string;
 }): Metadata {
   const url = `${siteUrl}${input.path ?? "/"}`;
-  const title = input.title.includes(siteIdentity.name)
+  const title = input.title;
+  const socialTitle = input.title.includes(siteIdentity.name)
     ? input.title
     : `${input.title} | ${siteIdentity.name}`;
 
@@ -20,7 +21,7 @@ export function createMetadata(input: {
     metadataBase: new URL(siteUrl),
     alternates: { canonical: input.path ?? "/" },
     openGraph: {
-      title,
+      title: socialTitle,
       description: input.description,
       url,
       siteName: `${siteIdentity.name} Portfolio`,
@@ -29,7 +30,7 @@ export function createMetadata(input: {
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: socialTitle,
       description: input.description,
       images: [input.image ?? "/icons/icon.svg"],
     },

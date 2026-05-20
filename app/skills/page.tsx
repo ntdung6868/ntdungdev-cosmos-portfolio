@@ -14,20 +14,29 @@ export default async function SkillsPage() {
 
   return (
     <PortfolioExperience initialFocusId="skills" isDeepLink>
-      <section className="detail-page">
-        <p className="eyebrow">{locale === "en" ? "Capability clusters" : "Cụm năng lực"}</p>
-        <h2>{locale === "en" ? "Skills" : "Kỹ năng"}</h2>
-        <div className="skill-grid">
+      <section className="page-shell">
+        <header className="page-intro">
+          <p className="eyebrow">{locale === "en" ? "Capability clusters" : "Cụm năng lực"}</p>
+          <h1>{locale === "en" ? "Skills" : "Kỹ năng"}</h1>
+          <p className="hero-lede">
+            {locale === "en"
+              ? "Practical engineering across AI systems, frontend craft, backend services, DevOps, and developer tooling."
+              : "Kỹ năng thực chiến trên hệ thống AI, frontend, backend, DevOps và developer tooling."}
+          </p>
+        </header>
+
+        <div className="skill-matrix">
           {skillCategories.map((category) => (
             <article className="skill-card" key={category.id}>
-              <span style={{ background: category.color }} />
-              <h3>{t(category.label, locale)}</h3>
+              <span className="capability-dot" style={{ background: category.color }} />
+              <h2>{t(category.label, locale)}</h2>
               <p>{t(category.summary, locale)}</p>
               <ul>
                 {category.items.map((item) => (
                   <li key={item.name}>
                     <strong>{item.name}</strong>
-                    <small>{t(item.summary, locale)}</small>
+                    <span>{t(item.summary, locale)}</span>
+                    <small>{item.keywords.join(" · ")}</small>
                   </li>
                 ))}
               </ul>

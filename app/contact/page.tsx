@@ -1,5 +1,6 @@
 import { PortfolioExperience } from "@/components/PortfolioExperience";
 import { ContactActions } from "@/components/fallback/ContactActions";
+import { siteIdentity } from "@/content/portfolio";
 import { getRequestLocale } from "@/lib/locale";
 import { createMetadata } from "@/lib/seo";
 
@@ -14,14 +15,16 @@ export default async function ContactPage() {
 
   return (
     <PortfolioExperience initialFocusId="contact" isDeepLink>
-      <section className="detail-page contact-page">
-        <p className="eyebrow">{locale === "en" ? "Signal beacon" : "Đèn tín hiệu"}</p>
-        <h2>{locale === "en" ? "Contact" : "Liên hệ"}</h2>
-        <p className="lead">
-          {locale === "en"
-            ? "No contact form in v1. Use direct links, cleaner signal."
-            : "V1 không dùng form liên hệ. Dùng link trực tiếp cho gọn và sạch spam."}
-        </p>
+      <section className="page-shell contact-page">
+        <header className="page-intro">
+          <p className="eyebrow">{locale === "en" ? "Signal beacon" : "Đèn tín hiệu"}</p>
+          <h1>{locale === "en" ? "Contact" : "Liên hệ"}</h1>
+          <p className="hero-lede">
+            {locale === "en"
+              ? `No contact form in v1. Email ${siteIdentity.contacts.email} or use direct profile links.`
+              : `V1 không dùng form liên hệ. Gửi email ${siteIdentity.contacts.email} hoặc dùng link trực tiếp.`}
+          </p>
+        </header>
         <ContactActions locale={locale} />
       </section>
     </PortfolioExperience>
