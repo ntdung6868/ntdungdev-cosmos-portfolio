@@ -229,7 +229,8 @@ img {
   isolation: isolate;
   overflow: hidden;
   background:
-    linear-gradient(140deg, rgba(2, 6, 23, 0.3), rgba(2, 6, 23, 0.86) 78%),
+    linear-gradient(115deg, rgba(2, 6, 23, 0.18), rgba(2, 6, 23, 0.9) 82%),
+    linear-gradient(180deg, rgba(38, 243, 255, 0.04), transparent 28%),
     #020617;
 }
 
@@ -272,11 +273,12 @@ img {
 }
 
 .cosmos-hud h1 {
-  max-width: 520px;
+  max-width: 640px;
   margin: 0;
-  font-size: clamp(30px, 4.2vw, 56px);
-  line-height: 1.02;
+  font-size: clamp(38px, 5.7vw, 74px);
+  line-height: 0.96;
   letter-spacing: 0;
+  text-shadow: 0 10px 42px rgba(0, 0, 0, 0.72), 0 0 22px rgba(38, 243, 255, 0.12);
 }
 
 .cosmos-hud.compact h1 {
@@ -287,19 +289,17 @@ img {
 .cosmos-hud {
   position: absolute;
   z-index: 4;
-  left: clamp(18px, 4vw, 48px);
-  bottom: clamp(86px, 10vh, 126px);
+  left: clamp(24px, 5vw, 76px);
+  bottom: clamp(92px, 13vh, 150px);
   display: grid;
   gap: 18px;
-  width: min(520px, calc(100vw - 36px));
-  padding: 18px;
-  border: 1px solid rgba(38, 243, 255, 0.22);
-  border-radius: var(--radius);
-  background:
-    linear-gradient(120deg, rgba(38, 243, 255, 0.09), transparent 38%),
-    rgba(2, 6, 23, 0.42);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(18px);
+  width: min(650px, calc(100vw - 48px));
+  padding: 0 0 0 22px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
   pointer-events: none;
 }
 
@@ -324,11 +324,18 @@ img {
   border-top: 1px solid;
 }
 
+.cosmos-hud::before {
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 100%;
+  border: 0;
+  background: linear-gradient(180deg, transparent, rgba(38, 243, 255, 0.82), rgba(255, 61, 242, 0.42), transparent);
+  box-shadow: 0 0 24px rgba(38, 243, 255, 0.34);
+}
+
 .cosmos-hud::after {
-  right: -1px;
-  bottom: -1px;
-  border-right: 1px solid;
-  border-bottom: 1px solid;
+  display: none;
 }
 
 .cosmos-hud .primary-action,
@@ -355,6 +362,15 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.mission-kicker span {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid rgba(38, 243, 255, 0.18);
+  border-radius: var(--radius);
+  background: rgba(2, 6, 23, 0.32);
+  backdrop-filter: blur(12px);
 }
 
 .mission-copy {
@@ -384,9 +400,11 @@ img {
 
 .primary-action {
   border-color: rgba(38, 243, 255, 0.64);
-  background: rgba(38, 243, 255, 0.14);
+  background:
+    linear-gradient(110deg, rgba(38, 243, 255, 0.24), rgba(255, 61, 242, 0.11)),
+    rgba(38, 243, 255, 0.08);
   color: #ecfeff;
-  box-shadow: 0 0 24px rgba(38, 243, 255, 0.12);
+  box-shadow: 0 0 34px rgba(38, 243, 255, 0.18);
 }
 
 .secondary-action {
@@ -434,8 +452,9 @@ img {
 .cosmos-vignette {
   z-index: 1;
   background:
-    linear-gradient(90deg, rgba(2, 6, 23, 0.88), transparent 34%, rgba(2, 6, 23, 0.2)),
-    radial-gradient(circle at 50% 48%, transparent 0 34%, rgba(2, 6, 23, 0.48) 82%);
+    linear-gradient(90deg, rgba(2, 6, 23, 0.72), transparent 42%, rgba(2, 6, 23, 0.1)),
+    linear-gradient(0deg, rgba(2, 6, 23, 0.78), transparent 38%, rgba(2, 6, 23, 0.26)),
+    radial-gradient(circle at 54% 42%, transparent 0 42%, rgba(2, 6, 23, 0.52) 88%);
 }
 
 .cosmos-scanlines {
@@ -476,15 +495,17 @@ img {
 .cosmos-rail {
   position: absolute;
   z-index: 5;
-  top: clamp(18px, 4vh, 34px);
+  top: clamp(18px, 3vh, 28px);
   left: clamp(18px, 4vw, 48px);
-  display: grid;
-  gap: 8px;
-  width: 188px;
-  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100vw - 420px);
+  padding: 8px;
   border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: var(--radius);
-  background: rgba(2, 6, 23, 0.36);
+  background: rgba(2, 6, 23, 0.28);
   backdrop-filter: blur(16px);
   scrollbar-width: none;
 }
@@ -494,6 +515,10 @@ img {
 }
 
 .cosmos-rail > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 8px;
   color: var(--muted);
   font-size: 11px;
   font-weight: 900;
@@ -503,16 +528,17 @@ img {
 
 .cosmos-rail button {
   display: grid;
-  grid-template-columns: 8px 1fr;
+  grid-template-columns: 8px max-content;
   align-items: center;
   gap: 10px;
-  min-height: 34px;
+  min-height: 32px;
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: transparent;
   color: #dbeafe;
-  padding: 0 9px;
+  padding: 0 10px;
   text-align: left;
+  white-space: nowrap;
 }
 
 .cosmos-rail button:hover,
@@ -532,14 +558,14 @@ img {
   position: absolute;
   z-index: 5;
   right: clamp(18px, 4vw, 48px);
-  top: clamp(92px, 15vh, 142px);
+  top: clamp(98px, 16vh, 150px);
   width: min(330px, calc(100vw - 36px));
   padding: 16px;
   border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: var(--radius);
   background:
     linear-gradient(180deg, rgba(255, 61, 242, 0.08), transparent 52%),
-    rgba(2, 6, 23, 0.46);
+    rgba(2, 6, 23, 0.34);
   backdrop-filter: blur(18px);
 }
 
@@ -568,9 +594,8 @@ img {
 
 @media (min-width: 981px) {
   .cosmos-hud {
-    left: clamp(270px, 23vw, 340px);
-    width: min(500px, calc(100vw - 760px));
-    min-width: 430px;
+    width: min(650px, calc(100vw - 430px));
+    min-width: 470px;
   }
 }
 

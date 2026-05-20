@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Html, Stars } from "@react-three/drei";
+import { Html, Sparkles, Stars } from "@react-three/drei";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Crosshair, ExternalLink, FastForward, Mail, Navigation, Radio, Rocket, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -105,6 +105,10 @@ export default function CosmosExperience({ initialFocusId, isDeepLink }: CosmosE
         dpr={isMobile ? [1, 1.25] : [1, 1.6]}
         camera={{ position: [0, 2.4, 9], fov: 48, near: 0.1, far: 120 }}
         gl={{ antialias: !isMobile, alpha: false, powerPreference: "high-performance" }}
+        onCreated={({ gl }) => {
+          gl.toneMapping = THREE.ACESFilmicToneMapping;
+          gl.toneMappingExposure = 1.14;
+        }}
       >
         <color attach="background" args={["#020617"]} />
         <fog attach="fog" args={["#020617", 22, 70]} />
@@ -112,7 +116,16 @@ export default function CosmosExperience({ initialFocusId, isDeepLink }: CosmosE
         <pointLight position={[0, 3, 0]} intensity={8.5} color="#26F3FF" distance={30} />
         <pointLight position={[7, 5, 8]} intensity={2.8} color="#FF3DF2" distance={45} />
         <Stars radius={58} depth={32} count={isMobile ? 1500 : 5200} factor={4} saturation={0.25} fade speed={0.35} />
+        <Sparkles
+          count={isMobile ? 42 : 120}
+          scale={[28, 8, 28]}
+          size={isMobile ? 0.9 : 1.25}
+          speed={0.18}
+          opacity={0.32}
+          color="#A5F3FC"
+        />
         {!isMobile && <NebulaVeils />}
+        {!isMobile && <DataCurrents />}
         <CameraRig
           currentNodeId={currentNodeId}
           introActive={introActive}
@@ -305,6 +318,35 @@ function NebulaVeils() {
   );
 }
 
+function DataCurrents() {
+  const group = useRef<THREE.Group>(null);
+
+  useFrame((_, delta) => {
+    if (group.current) group.current.rotation.y -= delta * 0.012;
+  });
+
+  return (
+    <group ref={group}>
+      {[
+        { radius: 10.8, color: "#26F3FF", opacity: 0.12, tilt: 0.08 },
+        { radius: 14.8, color: "#FF3DF2", opacity: 0.09, tilt: -0.18 },
+        { radius: 20.2, color: "#F6D76B", opacity: 0.055, tilt: 0.22 },
+      ].map((current) => (
+        <mesh key={current.radius} rotation={[Math.PI / 2.75, current.tilt, current.tilt * 1.8]}>
+          <torusGeometry args={[current.radius, 0.006, 8, 220]} />
+          <meshBasicMaterial
+            color={current.color}
+            transparent
+            opacity={current.opacity}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function OrbitLines() {
   return (
     <group rotation={[Math.PI / 2, 0, 0]}>
@@ -349,7 +391,7 @@ function CosmosNodeMesh({
     <group
       ref={group}
       position={node.scenePosition}
-      scale={node.sceneScale}
+      scale={selected ? node.sceneScale * 1.08 : hovered ? node.sceneScale * 1.035 : node.sceneScale}
       onClick={handleClick}
       onPointerOver={(event) => {
         event.stopPropagation();
@@ -386,6 +428,26 @@ function NodePrimitive({
   if (node.visual.kind === "sun-core") {
     return (
       <group>
+        <mesh scale={1.9}>
+          <sphereGeometry args={[node.visual.radius * 0.78, 48, 48]} />
+          <meshBasicMaterial
+            color={accent}
+            transparent
+            opacity={0.07}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+        <mesh scale={1.38}>
+          <sphereGeometry args={[node.visual.radius * 0.78, 48, 48]} />
+          <meshBasicMaterial
+            color={color}
+            transparent
+            opacity={0.12}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
         <mesh>
           <sphereGeometry args={[node.visual.radius * 0.78, 64, 64]} />
           <meshStandardMaterial color="#CFFAFE" emissive={color} emissiveIntensity={1.45} roughness={0.28} metalness={0.12} />
@@ -477,6 +539,16 @@ function NodePrimitive({
 
   return (
     <group>
+      <mesh scale={selected ? 1.34 : 1.22}>
+        <sphereGeometry args={[node.visual.radius, 32, 32]} />
+        <meshBasicMaterial
+          color={accent}
+          transparent
+          opacity={selected ? 0.13 : 0.075}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
       <mesh>
         <sphereGeometry args={[node.visual.radius, 42, 42]} />
         <meshStandardMaterial
@@ -493,6 +565,18 @@ function NodePrimitive({
           <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.65} />
         </mesh>
       ) : null}
+      {[0.62, 0.84, 1.08].map((band, index) => (
+        <mesh key={band} rotation={[Math.PI / 2 + index * 0.22, 0.2 + index * 0.28, index * 0.38]}>
+          <torusGeometry args={[node.visual.radius * band, 0.005, 6, 84]} />
+          <meshBasicMaterial
+            color={index % 2 === 0 ? accent : color}
+            transparent
+            opacity={0.22 - index * 0.045}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
       {node.visual.hasAtmosphere ? (
         <mesh scale={1.12}>
           <sphereGeometry args={[node.visual.radius, 42, 42]} />
