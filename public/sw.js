@@ -1,4 +1,4 @@
-const CACHE_NAME = "ntdungdev-cosmos-shell-v1";
+const CACHE_NAME = "ntdungdev-cosmos-shell-v2";
 const SHELL_URLS = [
   "/",
   "/about",
@@ -32,8 +32,24 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/_next/static")) return;
   if (url.pathname.startsWith("/_next/image")) return;
   if (url.pathname.endsWith(".glb") || url.pathname.endsWith(".ktx2")) return;
+
+  if (request.mode === "navigate" || request.destination === "document") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok && response.type === "basic") {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || caches.match("/")))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(request).then((cached) => {
