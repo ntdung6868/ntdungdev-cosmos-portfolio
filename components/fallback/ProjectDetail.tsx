@@ -14,6 +14,11 @@ export function ProjectDetail({ project, locale }: { project: ProjectContent; lo
       </p>
       <h2>{project.title}</h2>
       <p className="lead">{t(project.summary, locale)}</p>
+      <div className="card-meta detail-meta">
+        <span>{project.year}</span>
+        <span>{project.role}</span>
+        <span>{project.status}</span>
+      </div>
       {project.authorship === "contribution" ? (
         <p className="authorship-note">
           <ShieldCheck aria-hidden="true" size={16} />
@@ -43,6 +48,20 @@ export function ProjectDetail({ project, locale }: { project: ProjectContent; lo
         <Link className="secondary-action" href="/projects">
           {locale === "en" ? "All projects" : "Tất cả dự án"}
         </Link>
+      </div>
+      <div className="case-study-grid">
+        <section>
+          <p className="eyebrow">{locale === "en" ? "Impact" : "Tác động"}</p>
+          <h3>{t(project.impact, locale)}</h3>
+        </section>
+        <section>
+          <p className="eyebrow">{locale === "en" ? "Highlight" : "Điểm nổi bật"}</p>
+          <h3>{t(project.highlight, locale)}</h3>
+        </section>
+        <section>
+          <p className="eyebrow">{locale === "en" ? "Tech decisions" : "Quyết định kỹ thuật"}</p>
+          <h3>{project.tech.slice(0, 4).join(" / ")}</h3>
+        </section>
       </div>
       <div className="prose" dangerouslySetInnerHTML={{ __html: project.html }} />
     </article>

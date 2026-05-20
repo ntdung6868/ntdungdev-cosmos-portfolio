@@ -3,7 +3,7 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html, Sparkles, Stars } from "@react-three/drei";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Crosshair, ExternalLink, FastForward, Mail, Navigation, Radio, Rocket, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ExternalLink, FastForward, Mail, Navigation, Radio, Rocket, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
@@ -28,6 +28,7 @@ export default function CosmosExperience({ initialFocusId, isDeepLink }: CosmosE
   const setCurrentNode = useCosmosStore((state) => state.setCurrentNode);
   const openOverlay = useCosmosStore((state) => state.openOverlay);
   const setTourState = useCosmosStore((state) => state.setTourState);
+  const markIntroSkipped = useCosmosStore((state) => state.markIntroSkipped);
   const [isMobile, setIsMobile] = useState(false);
   const [introActive, setIntroActive] = useState(false);
   const [introStartTime, setIntroStartTime] = useState<number | null>(null);
@@ -83,6 +84,7 @@ export default function CosmosExperience({ initialFocusId, isDeepLink }: CosmosE
 
   const skipIntro = () => {
     window.localStorage.setItem("cosmos_intro_seen", "1");
+    markIntroSkipped();
     setIntroActive(false);
     setTourState("focused");
   };
@@ -114,7 +116,7 @@ export default function CosmosExperience({ initialFocusId, isDeepLink }: CosmosE
         <fog attach="fog" args={["#020617", 22, 70]} />
         <ambientLight intensity={0.52} />
         <pointLight position={[0, 3, 0]} intensity={8.5} color="#26F3FF" distance={30} />
-        <pointLight position={[7, 5, 8]} intensity={2.8} color="#FF3DF2" distance={45} />
+        <pointLight position={[7, 5, 8]} intensity={2.4} color="#6366F1" distance={45} />
         <Stars radius={58} depth={32} count={isMobile ? 1500 : 5200} factor={4} saturation={0.25} fade speed={0.35} />
         <Sparkles
           count={isMobile ? 42 : 120}
@@ -148,8 +150,8 @@ export default function CosmosExperience({ initialFocusId, isDeepLink }: CosmosE
       <div className="cosmos-scanlines" aria-hidden="true" />
       <div className="cosmos-reticle" aria-hidden="true" />
 
-      <nav className="cosmos-rail" aria-label={locale === "en" ? "Cosmos destinations" : "Điểm đến trong vũ trụ"}>
-        <span>{locale === "en" ? "Orbit" : "Quỹ đạo"}</span>
+      <nav className="cosmos-orbit-dock" aria-label={locale === "en" ? "Cosmos destinations" : "Điểm đến trong vũ trụ"}>
+        <span>{locale === "en" ? "Navigate" : "Điều hướng"}</span>
         {primarySceneNodes.map((node) => (
           <button
             key={node.id}
@@ -158,49 +160,39 @@ export default function CosmosExperience({ initialFocusId, isDeepLink }: CosmosE
             onClick={() => focusNode(node)}
           >
             <i style={{ background: node.visual.primaryColor }} />
-            {t(node.label, locale)}
+            {t(node.shortLabel ?? node.label, locale)}
           </button>
         ))}
       </nav>
-
-      <aside className="focus-card" aria-live="polite">
-        <div className="focus-card-topline">
-          <span>
-            <Crosshair aria-hidden="true" size={14} />
-            {locale === "en" ? "Focus" : "Tiêu điểm"}
-          </span>
-          <span>{focusedNode?.authorship === "contribution" ? "FORK" : "CORE"}</span>
-        </div>
-        <h2>{focusedNode ? t(focusedNode.label, locale) : "Tri Dung Core"}</h2>
-        <p>{focusedNode ? t(focusedNode.summary, locale) : t(siteIdentity.tagline, locale)}</p>
-        {focusedNode ? (
-          <a href={focusedNode.route}>
-            <ExternalLink aria-hidden="true" size={15} />
-            {locale === "en" ? "Open dossier" : "Mở hồ sơ"}
-          </a>
-        ) : null}
-      </aside>
 
       <div className={`cosmos-hud ${isDeepLink ? "compact" : ""}`}>
         <div>
           <div className="mission-kicker">
             <span>
               <Radio aria-hidden="true" size={14} />
-              NTDUNGDEV
+              {locale === "en" ? "Premium AI Portfolio" : "Portfolio AI cao cấp"}
             </span>
-            <span>{locale === "en" ? "AI builder" : "Builder AI"}</span>
+            <span>{t(siteIdentity.signature, locale)}</span>
           </div>
-          <h1>{isDeepLink && focusedNode ? t(focusedNode.label, locale) : t(siteIdentity.tagline, locale)}</h1>
+          <h1>{isDeepLink && focusedNode ? t(focusedNode.label, locale) : t(siteIdentity.heroTitle, locale)}</h1>
           <p className="mission-copy">
-            {focusedNode && isDeepLink ? t(focusedNode.eyebrow, locale) : t(siteIdentity.role, locale)}
+            {focusedNode && isDeepLink ? t(focusedNode.inspectorSummary ?? focusedNode.summary, locale) : t(siteIdentity.heroSubtitle, locale)}
           </p>
         </div>
         <div className="mission-actions">
-          <button className="primary-action" type="button" onClick={startTour}>
+          <a className="primary-action" href="#featured-work">
+            <ArrowDown aria-hidden="true" size={18} />
+            {locale === "en" ? "View work" : "Xem sản phẩm"}
+          </a>
+          <a className="secondary-action" href="/contact">
+            <Mail aria-hidden="true" size={17} />
+            {locale === "en" ? "Contact" : "Liên hệ"}
+          </a>
+          <button className="ghost-action" type="button" onClick={startTour}>
             <Rocket aria-hidden="true" size={18} />
-            Explore
+            {locale === "en" ? "Explore cosmos" : "Khám phá cosmos"}
           </button>
-          <a className="secondary-action" href="#classic-content">
+          <a className="ghost-action" href="#classic-content">
             <Navigation aria-hidden="true" size={17} />
             {locale === "en" ? "Index" : "Mục lục"}
           </a>
@@ -302,8 +294,8 @@ function NebulaVeils() {
     <group ref={group}>
       {[
         { color: "#26F3FF", position: [-12, 6, -24], size: [28, 4.6], rotationY: -0.22 },
-        { color: "#FF3DF2", position: [10, -4, -29], size: [34, 5.4], rotationY: 0.34 },
-        { color: "#8B5CF6", position: [1, 9, -36], size: [42, 6.2], rotationY: -0.08 },
+        { color: "#6366F1", position: [10, -4, -29], size: [34, 5.4], rotationY: 0.34 },
+        { color: "#A3E635", position: [1, 9, -36], size: [42, 6.2], rotationY: -0.08 },
       ].map((veil) => (
         <mesh
           key={veil.color}
@@ -329,8 +321,8 @@ function DataCurrents() {
     <group ref={group}>
       {[
         { radius: 10.8, color: "#26F3FF", opacity: 0.12, tilt: 0.08 },
-        { radius: 14.8, color: "#FF3DF2", opacity: 0.09, tilt: -0.18 },
-        { radius: 20.2, color: "#F6D76B", opacity: 0.055, tilt: 0.22 },
+        { radius: 14.8, color: "#6366F1", opacity: 0.09, tilt: -0.18 },
+        { radius: 20.2, color: "#A3E635", opacity: 0.055, tilt: 0.22 },
       ].map((current) => (
         <mesh key={current.radius} rotation={[Math.PI / 2.75, current.tilt, current.tilt * 1.8]}>
           <torusGeometry args={[current.radius, 0.006, 8, 220]} />
@@ -608,7 +600,7 @@ function CosmosOverlay() {
     <AnimatePresence>
       {isOpen ? (
         <motion.aside
-          className="cosmos-overlay"
+          className="cosmos-overlay cosmos-inspector"
           initial={{ opacity: 0, x: 36 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 36 }}
@@ -624,15 +616,15 @@ function CosmosOverlay() {
               }}
             >
               <ArrowLeft aria-hidden="true" size={16} />
-              Back
+              {locale === "en" ? "Back" : "Quay lại"}
             </button>
             <button type="button" onClick={closeOverlay} aria-label="Close">
               <X aria-hidden="true" size={16} />
             </button>
           </div>
-          <p className="eyebrow">{t(node.eyebrow, locale)}</p>
+          <p className="eyebrow">{locale === "en" ? "Mission inspector" : "Bảng nhiệm vụ"} · {t(node.eyebrow, locale)}</p>
           <h2>{t(node.label, locale)}</h2>
-          <p>{t(node.summary, locale)}</p>
+          <p>{t(node.inspectorSummary ?? node.summary, locale)}</p>
           {node.authorship === "contribution" ? (
             <p className="authorship-note">
               {locale === "en"

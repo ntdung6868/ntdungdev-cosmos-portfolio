@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BriefcaseBusiness, Code2, Mail, Rocket, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Code2, Cpu, GitBranch, Mail, Rocket, ShieldCheck, Sparkles, Workflow } from "lucide-react";
 import { experienceEntries } from "@/content/experience";
 import { skillCategories } from "@/content/skills";
 import { siteIdentity } from "@/content/portfolio";
@@ -25,18 +25,37 @@ export function ClassicPortfolio({
 
   return (
     <div className="classic-stack">
-      <section className="intro-panel section-band">
-        <p className="eyebrow">{t(siteIdentity.role, locale)}</p>
-        <h2>
-          {siteIdentity.name}
-          <span>{siteIdentity.nativeName}</span>
-        </h2>
-        <p className="lead">{t(siteIdentity.tagline, locale)}</p>
+      <section className="intro-panel section-band premium-intro">
+        <p className="eyebrow">{locale === "en" ? "AI engineer portfolio" : "Portfolio kỹ sư AI"}</p>
+        <h2>{locale === "en" ? "Builder proof, not brochure noise." : "Bằng chứng builder, không phải brochure."}</h2>
+        <p className="lead">{t(siteIdentity.heroSubtitle, locale)}</p>
         <p>{t(siteIdentity.background, locale)}</p>
-        <div className="cta-row">
-          <Link className="primary-action" href="/projects">
+        <div className="signal-strip" aria-label={locale === "en" ? "Portfolio signals" : "Tín hiệu portfolio"}>
+          <div>
+            <Cpu aria-hidden="true" size={18} />
+            <span>{locale === "en" ? "Current role" : "Vai trò hiện tại"}</span>
+            <strong>{t(siteIdentity.role, locale)}</strong>
+          </div>
+          <div>
             <Rocket aria-hidden="true" size={18} />
-            {locale === "en" ? "See projects" : "Xem dự án"}
+            <span>{locale === "en" ? "Personal builds" : "Sản phẩm cá nhân"}</span>
+            <strong>{personalNodes.length}</strong>
+          </div>
+          <div>
+            <GitBranch aria-hidden="true" size={18} />
+            <span>{locale === "en" ? "Contribution belt" : "Vành đai đóng góp"}</span>
+            <strong>{contributionNodes.length}</strong>
+          </div>
+          <div>
+            <Workflow aria-hidden="true" size={18} />
+            <span>{locale === "en" ? "Core stack" : "Stack chính"}</span>
+            <strong>LLM / n8n / Next.js / Go</strong>
+          </div>
+        </div>
+        <div className="cta-row">
+          <Link className="primary-action" href="#featured-work">
+            <Rocket aria-hidden="true" size={18} />
+            {locale === "en" ? "View work" : "Xem sản phẩm"}
           </Link>
           <Link className="secondary-action" href="/contact">
             <Mail aria-hidden="true" size={18} />
@@ -45,10 +64,10 @@ export function ClassicPortfolio({
         </div>
       </section>
 
-      <section className="section-band">
+      <section className="section-band orbit-map-section">
         <div className="section-heading">
-          <p className="eyebrow">{locale === "en" ? "Solar system map" : "Bản đồ hệ mặt trời"}</p>
-          <h2>{locale === "en" ? "Deep-linkable sections" : "Các khu vực có link riêng"}</h2>
+          <p className="eyebrow">{locale === "en" ? "Cosmos navigation" : "Điều hướng cosmos"}</p>
+          <h2>{locale === "en" ? "A portfolio mapped like a product system." : "Portfolio được map như một hệ sản phẩm."}</h2>
         </div>
         <div className="section-grid">
           {primarySections.map((section) => (
@@ -61,22 +80,30 @@ export function ClassicPortfolio({
         </div>
       </section>
 
-      <section className="section-band">
+      <section id="featured-work" className="section-band">
         <div className="section-heading">
-          <p className="eyebrow">{locale === "en" ? "Personal build orbit" : "Quỹ đạo sản phẩm cá nhân"}</p>
-          <h2>{locale === "en" ? "Main projects" : "Dự án chính"}</h2>
+          <p className="eyebrow">{locale === "en" ? "Featured work" : "Sản phẩm nổi bật"}</p>
+          <h2>{locale === "en" ? "Products and tools with clear ownership." : "Sản phẩm và công cụ có ownership rõ ràng."}</h2>
         </div>
         <div className="project-grid">
           {personalNodes.map((node) => {
             const project = projects.find((item) => item.slug === node.slug);
             return (
               <Link className="project-card" key={node.id} href={node.route}>
-                <span className="planet-dot" style={{ background: node.visual.primaryColor }} />
-                <p className="eyebrow">{project?.tech.slice(0, 3).join(" / ")}</p>
+                <div className="card-orb" style={{ background: node.visual.primaryColor, color: node.visual.primaryColor }} />
+                <div className="card-meta">
+                  <span>{project?.year ?? "2026"}</span>
+                  <span>{project?.role ?? "Creator"}</span>
+                  <span>{project?.status ?? "Active"}</span>
+                </div>
                 <h3>{t(node.label, locale)}</h3>
                 <p>{t(node.summary, locale)}</p>
+                <p className="impact-line">{project ? t(project.impact, locale) : t(node.summary, locale)}</p>
+                <div className="tag-row compact">
+                  {(project?.tech ?? []).slice(0, 4).map((tech) => <span key={tech}>{tech}</span>)}
+                </div>
                 <span className="card-link">
-                  {locale === "en" ? "Open mission" : "Mở nhiệm vụ"}
+                  {locale === "en" ? "View case" : "Xem case"}
                   <ArrowRight aria-hidden="true" size={16} />
                 </span>
               </Link>
@@ -85,10 +112,10 @@ export function ClassicPortfolio({
         </div>
       </section>
 
-      <section className="section-band muted-band">
+      <section className="section-band muted-band contribution-belt">
         <div className="section-heading">
           <p className="eyebrow">{locale === "en" ? "Contribution belt" : "Vành đai đóng góp"}</p>
-          <h2>{locale === "en" ? "Contributions & active forks" : "Đóng góp & fork đang làm"}</h2>
+          <h2>{locale === "en" ? "Contributions & active forks, labeled honestly." : "Đóng góp & fork, ghi nhận minh bạch."}</h2>
         </div>
         <div className="section-grid two-col">
           {contributionNodes.map((node) => (

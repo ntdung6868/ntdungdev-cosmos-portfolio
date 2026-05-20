@@ -56,7 +56,7 @@ export const skillCategories = [
     id: "frontend",
     label: { en: "Frontend", vi: "Frontend" },
     sceneClusterId: "skills-frontend-cluster",
-    color: "#FF3DF2",
+    color: "#6366F1",
     summary: {
       en: "React, Next.js 16, TypeScript, Tailwind CSS, and React Three Fiber.",
       vi: "React, Next.js 16, TypeScript, Tailwind CSS và React Three Fiber.",
@@ -128,7 +128,7 @@ export const skillCategories = [
     id: "devops",
     label: { en: "DevOps", vi: "DevOps" },
     sceneClusterId: "skills-devops-cluster",
-    color: "#F6D76B",
+    color: "#FBBF24",
     summary: {
       en: "Linux VPS operations, Docker, Vercel deployments, and GitHub Actions.",
       vi: "Vận hành VPS Linux, Docker, deploy Vercel và GitHub Actions.",

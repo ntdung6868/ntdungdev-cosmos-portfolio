@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Code2, Languages, Mail, Rocket } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Code2, Languages, Mail, Sparkles } from "lucide-react";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { siteIdentity } from "@/content/portfolio";
 
@@ -16,21 +17,26 @@ const nav = [
 
 export function SiteHeader() {
   const { locale, setLocale } = useLocale();
+  const pathname = usePathname();
   const nextLocale = locale === "en" ? "vi" : "en";
 
   return (
     <header className="site-header">
       <Link className="brand-mark" href="/" aria-label="Tri Dung Nguyen home">
-        <Rocket aria-hidden="true" size={18} />
-        <span>ntdungdev</span>
+        <Sparkles aria-hidden="true" size={17} />
+        <span>Tri Dung</span>
+        <small>AI Engineer</small>
       </Link>
 
       <nav className="main-nav" aria-label="Main navigation">
-        {nav.map((item) => (
-          <Link key={item.href} href={item.href}>
-            {item[locale]}
-          </Link>
-        ))}
+        {nav.map((item) => {
+          const active = pathname === item.href || (item.href !== "/about" && pathname.startsWith(item.href));
+          return (
+            <Link key={item.href} href={item.href} className={active ? "active" : ""}>
+              {item[locale]}
+            </Link>
+          );
+        })}
       </nav>
 
       <div className="header-actions">

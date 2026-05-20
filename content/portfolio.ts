@@ -76,8 +76,13 @@ export type PortfolioNode = {
   nodeRole: NodeRole;
   authorship: Authorship;
   label: LocalizedText;
+  shortLabel?: LocalizedText;
   eyebrow: LocalizedText;
   summary: LocalizedText;
+  inspectorSummary?: LocalizedText;
+  orbitGroup?: "core" | "section" | "personal-project" | "contribution-belt";
+  displayWeight?: "hero" | "primary" | "secondary" | "quiet";
+  metrics?: readonly LocalizedText[];
   assetPaths: AssetPaths;
   scenePosition: Vector3Tuple;
   sceneScale: number;
@@ -91,6 +96,18 @@ export const siteIdentity = {
   name: "Tri Dung Nguyen",
   nativeName: "Nguyễn Trí Dũng",
   domain: "ntdungdev.id.vn",
+  heroTitle: {
+    en: "Tri Dung Nguyen",
+    vi: "Nguyễn Trí Dũng",
+  },
+  heroSubtitle: {
+    en: "Technical AI Engineer building AI automation, chatbots, and developer tools that ship.",
+    vi: "Kỹ sư AI kỹ thuật xây dựng automation, chatbot và công cụ developer có thể ship thật.",
+  },
+  signature: {
+    en: "Crazy programmer - professional & ambitious. I ship.",
+    vi: "Lập trình viên máu lửa - chuyên nghiệp, tham vọng. Mình ship sản phẩm.",
+  },
   tagline: {
     en: "Crazy programmer - professional & ambitious. I ship.",
     vi: "Lập trình viên máu lửa - chuyên nghiệp, tham vọng. Mình ship sản phẩm.",
@@ -138,8 +155,8 @@ export const portfolioNodes: readonly PortfolioNode[] = [
       kind: "sun-core",
       radius: 1.35,
       primaryColor: "#26F3FF",
-      secondaryColor: "#FF3DF2",
-      accentColor: "#F6D76B",
+      secondaryColor: "#6366F1",
+      accentColor: "#A3E635",
       emissiveStrength: 1.8,
       hasAtmosphere: true,
       hasRings: false,
@@ -175,7 +192,7 @@ export const portfolioNodes: readonly PortfolioNode[] = [
       radius: 0.72,
       primaryColor: "#41D9FF",
       secondaryColor: "#163B77",
-      accentColor: "#F6D76B",
+      accentColor: "#FBBF24",
       emissiveStrength: 0.4,
       hasAtmosphere: true,
       hasRings: false,
@@ -209,9 +226,9 @@ export const portfolioNodes: readonly PortfolioNode[] = [
     visual: {
       kind: "star-cluster",
       radius: 0.95,
-      primaryColor: "#FF3DF2",
+      primaryColor: "#6366F1",
       secondaryColor: "#26F3FF",
-      accentColor: "#8B5CF6",
+      accentColor: "#A3E635",
       emissiveStrength: 0.9,
       hasAtmosphere: false,
       hasRings: false,
@@ -284,7 +301,7 @@ export const portfolioNodes: readonly PortfolioNode[] = [
       radius: 0.52,
       primaryColor: "#26F3FF",
       secondaryColor: "#111827",
-      accentColor: "#F6D76B",
+      accentColor: "#FBBF24",
       emissiveStrength: 0.85,
       hasAtmosphere: false,
       hasRings: true,
@@ -319,7 +336,7 @@ export const portfolioNodes: readonly PortfolioNode[] = [
     visual: {
       kind: "space-station",
       radius: 0.48,
-      primaryColor: "#FF3DF2",
+      primaryColor: "#6366F1",
       secondaryColor: "#1E1B4B",
       accentColor: "#26F3FF",
       emissiveStrength: 0.8,
@@ -428,7 +445,7 @@ export const portfolioNodes: readonly PortfolioNode[] = [
     visual: {
       kind: "planet",
       radius: 0.5,
-      primaryColor: "#F6D76B",
+      primaryColor: "#FBBF24",
       secondaryColor: "#064E3B",
       accentColor: "#26F3FF",
       emissiveStrength: 0.35,
@@ -466,7 +483,7 @@ export const portfolioNodes: readonly PortfolioNode[] = [
       radius: 0.48,
       primaryColor: "#60A5FA",
       secondaryColor: "#312E81",
-      accentColor: "#FF3DF2",
+      accentColor: "#6366F1",
       emissiveStrength: 0.4,
       hasAtmosphere: true,
       hasRings: false,
@@ -535,7 +552,7 @@ export const portfolioNodes: readonly PortfolioNode[] = [
     visual: {
       kind: "planet",
       radius: 0.76,
-      primaryColor: "#F6D76B",
+      primaryColor: "#FBBF24",
       secondaryColor: "#5B21B6",
       accentColor: "#26F3FF",
       emissiveStrength: 0.35,
@@ -573,7 +590,7 @@ export const portfolioNodes: readonly PortfolioNode[] = [
       radius: 0.7,
       primaryColor: "#C084FC",
       secondaryColor: "#1E1B4B",
-      accentColor: "#FF3DF2",
+      accentColor: "#6366F1",
       emissiveStrength: 0.65,
       hasAtmosphere: false,
       hasRings: false,
@@ -609,7 +626,7 @@ export const portfolioNodes: readonly PortfolioNode[] = [
       radius: 0.62,
       primaryColor: "#26F3FF",
       secondaryColor: "#020617",
-      accentColor: "#FF3DF2",
+      accentColor: "#6366F1",
       emissiveStrength: 1.25,
       hasAtmosphere: true,
       hasRings: false,
@@ -682,7 +699,7 @@ export const portfolioNodes: readonly PortfolioNode[] = [
       radius: 0.44,
       primaryColor: "#64748B",
       secondaryColor: "#020617",
-      accentColor: "#FF3DF2",
+      accentColor: "#6366F1",
       emissiveStrength: 0.35,
       hasAtmosphere: false,
       hasRings: false,

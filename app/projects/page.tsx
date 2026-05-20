@@ -34,12 +34,20 @@ export default async function ProjectsPage() {
             const project = projects.find((item) => item.slug === node.slug);
             return (
               <Link className="project-card" key={node.id} href={node.route}>
-                <span className="planet-dot" style={{ background: node.visual.primaryColor }} />
-                <p className="eyebrow">{project?.year ?? "2026"} · {project?.tech.slice(0, 2).join(" / ")}</p>
+                <div className="card-orb" style={{ background: node.visual.primaryColor, color: node.visual.primaryColor }} />
+                <div className="card-meta">
+                  <span>{project?.year ?? "2026"}</span>
+                  <span>{project?.role ?? "Creator"}</span>
+                  <span>{project?.status ?? "Active"}</span>
+                </div>
                 <h3>{t(node.label, locale)}</h3>
                 <p>{t(node.summary, locale)}</p>
+                <p className="impact-line">{project ? t(project.impact, locale) : t(node.summary, locale)}</p>
+                <div className="tag-row compact">
+                  {(project?.tech ?? []).slice(0, 4).map((tech) => <span key={tech}>{tech}</span>)}
+                </div>
                 <span className="card-link">
-                  {locale === "en" ? "Open project" : "Mở dự án"}
+                  {locale === "en" ? "View case" : "Xem case"}
                   <ArrowRight aria-hidden="true" size={16} />
                 </span>
               </Link>

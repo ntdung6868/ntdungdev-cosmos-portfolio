@@ -17,6 +17,12 @@ export type ProjectMeta = {
   year: number;
   featured: boolean;
   authorship: Authorship;
+  role: string;
+  status: string;
+  impact: LocalizedText;
+  highlight: LocalizedText;
+  priority: number;
+  visualTone: string;
 };
 
 export type ProjectContent = ProjectMeta & {
@@ -55,6 +61,12 @@ function parseProject(fileName: string): ProjectContent {
     year: Number(data.year ?? new Date().getFullYear()),
     featured: Boolean(data.featured),
     authorship: data.authorship === "contribution" ? "contribution" : "personal",
+    role: String(data.role ?? (data.authorship === "contribution" ? "Contributor" : "Creator")),
+    status: String(data.status ?? "Live / Active"),
+    impact: localized(data.impact ?? data.summary),
+    highlight: localized(data.highlight ?? data.summary),
+    priority: Number(data.priority ?? 50),
+    visualTone: String(data.visualTone ?? "cyan"),
     content,
     html: marked.parse(content, { async: false }) as string,
   };
@@ -65,7 +77,7 @@ export const getProjects = cache((): ProjectMeta[] => {
     .readdirSync(projectsDir)
     .filter((fileName) => fileName.endsWith(".mdx"))
     .map((fileName) => parseProject(fileName))
-    .sort((a, b) => Number(b.featured) - Number(a.featured) || b.year - a.year || a.title.localeCompare(b.title))
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || a.priority - b.priority || b.year - a.year || a.title.localeCompare(b.title))
     .map(({ content: _content, html: _html, ...meta }) => meta);
 });
 
