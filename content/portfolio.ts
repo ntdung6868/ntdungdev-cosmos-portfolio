@@ -121,7 +121,7 @@ export const siteIdentity = {
     vi: "Sinh viên năm 4 ngành Kỹ thuật phần mềm tại Đại học Sài Gòn và học viên Cybersoft Academy.",
   },
   contacts: {
-    email: "trangtri36012@gmail.com",
+    email: "ntdungdev73@gmail.com",
     github: "https://github.com/ntdung6868",
     linkedin: "<<PASTE_LINKEDIN_URL>>",
     facebook: "<<PASTE_FACEBOOK_URL>>",
