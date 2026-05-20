@@ -1,0 +1,13 @@
+.DS_Store
+.env
+.env.local
+.env.*.local
+.next
+.vercel
+node_modules
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+dist
+coverage
+tsconfig.tsbuildinfo

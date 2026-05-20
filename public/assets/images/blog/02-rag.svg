@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    <defs>
+        <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#059669"/>
+            <stop offset="100%" stop-color="#0891b2"/>
+        </linearGradient>
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="50"/>
+        </filter>
+    </defs>
+    <rect width="1200" height="630" fill="url(#bg)"/>
+    <circle cx="950" cy="130" r="200" fill="#6ee7b7" opacity="0.35" filter="url(#glow)"/>
+    <circle cx="150" cy="500" r="220" fill="#6ee7b7" opacity="0.25" filter="url(#glow)"/>
+
+    <g opacity="0.08">
+        <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+            <path d="M 60 0 L 0 0 0 60" fill="none" stroke="white" stroke-width="1"/>
+        </pattern>
+        <rect width="1200" height="630" fill="url(#grid)"/>
+    </g>
+
+    <!-- Brand -->
+    <g transform="translate(80, 60)">
+        <rect width="44" height="44" rx="11" fill="rgba(255,255,255,0.18)"/>
+        <text x="22" y="30" font-size="24" text-anchor="middle">💬</text>
+        <text x="55" y="19" font-family="Inter, sans-serif" font-weight="800" font-size="17" fill="white">ChatbotAI</text>
+        <text x="55" y="38" font-family="Inter, sans-serif" font-weight="500" font-size="12" fill="rgba(255,255,255,0.7)">ntdungdev.id.vn</text>
+    </g>
+
+    <!-- Tag -->
+    <g transform="translate(80, 160)">
+        <rect x="0" y="0" width="180" height="36" rx="18" fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+        <text x="90" y="23" font-family="Inter, sans-serif" font-weight="700" font-size="13" fill="white" text-anchor="middle" letter-spacing="0.05em">KIẾN THỨC AI</text>
+    </g>
+
+    <!-- Emoji big (using foreignObject to avoid Pango font issues) -->
+    <foreignObject x="800" y="220" width="320" height="320">
+        <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:180px; text-align:center; line-height:1; opacity:0.9; font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;">🧠</div>
+    </foreignObject>
+
+    <!-- Title (max width ~680px) -->
+    <foreignObject x="80" y="230" width="680" height="260">
+        <div xmlns="http://www.w3.org/1999/xhtml" style="font-family: Inter, -apple-system, Arial, sans-serif; font-weight:800; font-size:58px; line-height:1.1; color:white; letter-spacing:-0.02em;">RAG là gì?</div>
+    </foreignObject>
+
+    <!-- Subtitle -->
+    <foreignObject x="80" y="500" width="750" height="80">
+        <div xmlns="http://www.w3.org/1999/xhtml" style="font-family: Inter, -apple-system, Arial, sans-serif; font-weight:500; font-size:20px; color:rgba(255,255,255,0.85);">Knowledge Base cho chatbot — cách bot hiểu sản phẩm shop bạn</div>
+    </foreignObject>
+</svg>

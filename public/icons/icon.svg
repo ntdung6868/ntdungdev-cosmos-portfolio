@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TD cosmos icon">
+  <rect width="512" height="512" rx="112" fill="#020617"/>
+  <circle cx="256" cy="256" r="166" fill="none" stroke="#26F3FF" stroke-width="16" opacity=".85"/>
+  <path d="M136 180h240v52h-88v132h-64V232h-88z" fill="#F6D76B"/>
+  <path d="M160 352c76-14 140-54 192-120" fill="none" stroke="#FF3DF2" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="382" cy="144" r="16" fill="#26F3FF"/>
+</svg>
