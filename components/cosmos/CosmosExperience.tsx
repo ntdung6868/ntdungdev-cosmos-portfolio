@@ -3,9 +3,9 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html, Stars } from "@react-three/drei";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ExternalLink, FastForward, Mail, Rocket, X } from "lucide-react";
+import { ArrowLeft, Crosshair, ExternalLink, FastForward, Mail, Navigation, Radio, Rocket, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { portfolioNodes, defaultTourPath, siteIdentity, type PortfolioNode } from "@/content/portfolio";
 import { useLocale } from "@/components/layout/LocaleProvider";
@@ -19,6 +19,7 @@ type CosmosExperienceProps = {
 };
 
 const nodeMap = new Map(portfolioNodes.map((node) => [node.id, node]));
+const primarySceneNodes = portfolioNodes.filter((node) => node.nodeRole === "primary-section");
 
 export default function CosmosExperience({ initialFocusId, isDeepLink }: CosmosExperienceProps) {
   const { locale } = useLocale();
@@ -92,6 +93,12 @@ export default function CosmosExperience({ initialFocusId, isDeepLink }: CosmosE
     setTourIndex(0);
   };
 
+  const focusNode = (node: PortfolioNode) => {
+    setCurrentNode(node.id);
+    setTourState("focused");
+    router.push(node.route, { scroll: false });
+  };
+
   return (
     <section className="cosmos-stage" aria-label="Interactive cosmos portfolio">
       <Canvas
@@ -105,7 +112,7 @@ export default function CosmosExperience({ initialFocusId, isDeepLink }: CosmosE
         <pointLight position={[0, 3, 0]} intensity={8.5} color="#26F3FF" distance={30} />
         <pointLight position={[7, 5, 8]} intensity={2.8} color="#FF3DF2" distance={45} />
         <Stars radius={58} depth={32} count={isMobile ? 1500 : 5200} factor={4} saturation={0.25} fade speed={0.35} />
-        {!isMobile && <NebulaMist />}
+        {!isMobile && <NebulaVeils />}
         <CameraRig
           currentNodeId={currentNodeId}
           introActive={introActive}
@@ -124,15 +131,67 @@ export default function CosmosExperience({ initialFocusId, isDeepLink }: CosmosE
         ))}
       </Canvas>
 
+      <div className="cosmos-vignette" aria-hidden="true" />
+      <div className="cosmos-scanlines" aria-hidden="true" />
+      <div className="cosmos-reticle" aria-hidden="true" />
+
+      <nav className="cosmos-rail" aria-label={locale === "en" ? "Cosmos destinations" : "Điểm đến trong vũ trụ"}>
+        <span>{locale === "en" ? "Orbit" : "Quỹ đạo"}</span>
+        {primarySceneNodes.map((node) => (
+          <button
+            key={node.id}
+            type="button"
+            className={node.id === currentNodeId ? "active" : ""}
+            onClick={() => focusNode(node)}
+          >
+            <i style={{ background: node.visual.primaryColor }} />
+            {t(node.label, locale)}
+          </button>
+        ))}
+      </nav>
+
+      <aside className="focus-card" aria-live="polite">
+        <div className="focus-card-topline">
+          <span>
+            <Crosshair aria-hidden="true" size={14} />
+            {locale === "en" ? "Focus" : "Tiêu điểm"}
+          </span>
+          <span>{focusedNode?.authorship === "contribution" ? "FORK" : "CORE"}</span>
+        </div>
+        <h2>{focusedNode ? t(focusedNode.label, locale) : "Tri Dung Core"}</h2>
+        <p>{focusedNode ? t(focusedNode.summary, locale) : t(siteIdentity.tagline, locale)}</p>
+        {focusedNode ? (
+          <a href={focusedNode.route}>
+            <ExternalLink aria-hidden="true" size={15} />
+            {locale === "en" ? "Open dossier" : "Mở hồ sơ"}
+          </a>
+        ) : null}
+      </aside>
+
       <div className={`cosmos-hud ${isDeepLink ? "compact" : ""}`}>
         <div>
-          <p>{locale === "en" ? "Tri Dung Nguyen" : "Nguyễn Trí Dũng"}</p>
+          <div className="mission-kicker">
+            <span>
+              <Radio aria-hidden="true" size={14} />
+              NTDUNGDEV
+            </span>
+            <span>{locale === "en" ? "AI builder" : "Builder AI"}</span>
+          </div>
           <h1>{isDeepLink && focusedNode ? t(focusedNode.label, locale) : t(siteIdentity.tagline, locale)}</h1>
+          <p className="mission-copy">
+            {focusedNode && isDeepLink ? t(focusedNode.eyebrow, locale) : t(siteIdentity.role, locale)}
+          </p>
         </div>
-        <button className="primary-action" type="button" onClick={startTour}>
-          <Rocket aria-hidden="true" size={18} />
-          Explore
-        </button>
+        <div className="mission-actions">
+          <button className="primary-action" type="button" onClick={startTour}>
+            <Rocket aria-hidden="true" size={18} />
+            Explore
+          </button>
+          <a className="secondary-action" href="#classic-content">
+            <Navigation aria-hidden="true" size={17} />
+            {locale === "en" ? "Index" : "Mục lục"}
+          </a>
+        </div>
       </div>
 
       <AnimatePresence>
@@ -220,22 +279,26 @@ function CameraRig({
   return null;
 }
 
-function NebulaMist() {
+function NebulaVeils() {
   const group = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
-    if (group.current) group.current.rotation.z += delta * 0.012;
+    if (group.current) group.current.rotation.z += delta * 0.003;
   });
 
   return (
     <group ref={group}>
       {[
-        ["#26F3FF", [-13, 7, -20], 11],
-        ["#FF3DF2", [13, -5, -24], 13],
-        ["#A7F3D0", [0, 10, -32], 17],
-      ].map(([color, position, scale]) => (
-        <mesh key={String(color)} position={position as [number, number, number]} scale={Number(scale)}>
-          <sphereGeometry args={[1, 32, 32]} />
-          <meshBasicMaterial color={String(color)} transparent opacity={0.045} depthWrite={false} />
+        { color: "#26F3FF", position: [-12, 6, -24], size: [28, 4.6], rotationY: -0.22 },
+        { color: "#FF3DF2", position: [10, -4, -29], size: [34, 5.4], rotationY: 0.34 },
+        { color: "#8B5CF6", position: [1, 9, -36], size: [42, 6.2], rotationY: -0.08 },
+      ].map((veil) => (
+        <mesh
+          key={veil.color}
+          position={veil.position as [number, number, number]}
+          rotation={[0.2, veil.rotationY, 0.08]}
+        >
+          <planeGeometry args={veil.size as [number, number]} />
+          <meshBasicMaterial color={veil.color} transparent opacity={0.038} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
       ))}
     </group>
@@ -267,6 +330,7 @@ function CosmosNodeMesh({
   onSelect: (node: PortfolioNode) => void;
 }) {
   const group = useRef<THREE.Group>(null);
+  const [hovered, setHovered] = useState(false);
   const color = node.visual.primaryColor;
   const accent = node.visual.accentColor;
 
@@ -282,9 +346,19 @@ function CosmosNodeMesh({
   };
 
   return (
-    <group ref={group} position={node.scenePosition} scale={node.sceneScale} onClick={handleClick}>
+    <group
+      ref={group}
+      position={node.scenePosition}
+      scale={node.sceneScale}
+      onClick={handleClick}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        setHovered(true);
+      }}
+      onPointerOut={() => setHovered(false)}
+    >
       <NodePrimitive node={node} color={color} accent={accent} selected={selected} />
-      {selected || node.nodeRole === "primary-section" || node.nodeRole === "identity-core" ? (
+      {selected || hovered || node.nodeRole === "identity-core" ? (
         <Html center position={[0, node.visual.radius + 0.55, 0]} className="node-label-wrap">
           <button className={`node-label ${selected ? "selected" : ""}`} type="button" onClick={() => onSelect(node)}>
             <span>{t(node.label, locale)}</span>
@@ -309,12 +383,45 @@ function NodePrimitive({
 }) {
   const emissive = selected ? node.visual.emissiveStrength + 0.55 : node.visual.emissiveStrength;
 
+  if (node.visual.kind === "sun-core") {
+    return (
+      <group>
+        <mesh>
+          <sphereGeometry args={[node.visual.radius * 0.78, 64, 64]} />
+          <meshStandardMaterial color="#CFFAFE" emissive={color} emissiveIntensity={1.45} roughness={0.28} metalness={0.12} />
+        </mesh>
+        <mesh scale={1.18}>
+          <sphereGeometry args={[node.visual.radius * 0.78, 64, 64]} />
+          <meshBasicMaterial color={accent} transparent opacity={0.1} depthWrite={false} />
+        </mesh>
+        {[0, 1, 2].map((ring) => (
+          <mesh key={ring} rotation={[Math.PI / 2.3, ring * 0.9, ring * 0.36]}>
+            <torusGeometry args={[node.visual.radius * (1 + ring * 0.16), 0.012, 8, 132]} />
+            <meshStandardMaterial color={ring % 2 ? accent : color} emissive={ring % 2 ? accent : color} emissiveIntensity={0.92} />
+          </mesh>
+        ))}
+        <mesh rotation={[0, 0, Math.PI / 2]}>
+          <torusGeometry args={[node.visual.radius * 0.52, 0.006, 8, 96]} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.48} />
+        </mesh>
+      </group>
+    );
+  }
+
   if (node.visual.kind === "space-station") {
     return (
       <group>
         <mesh>
           <boxGeometry args={[1.15, 0.42, 0.72]} />
           <meshStandardMaterial color={node.visual.secondaryColor} emissive={color} emissiveIntensity={emissive} roughness={0.35} />
+        </mesh>
+        <mesh position={[0.86, 0, 0]}>
+          <boxGeometry args={[0.18, 0.9, 0.08]} />
+          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.85} />
+        </mesh>
+        <mesh position={[-0.86, 0, 0]}>
+          <boxGeometry args={[0.18, 0.9, 0.08]} />
+          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.85} />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.88, 0.035, 12, 72]} />
@@ -377,7 +484,7 @@ function NodePrimitive({
           emissive={node.visual.secondaryColor}
           emissiveIntensity={emissive}
           roughness={0.52}
-          metalness={node.visual.kind === "sun-core" ? 0.2 : 0.05}
+          metalness={0.05}
         />
       </mesh>
       {node.visual.hasRings ? (
@@ -390,6 +497,12 @@ function NodePrimitive({
         <mesh scale={1.12}>
           <sphereGeometry args={[node.visual.radius, 42, 42]} />
           <meshBasicMaterial color={accent} transparent opacity={0.08} depthWrite={false} />
+        </mesh>
+      ) : null}
+      {selected ? (
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[node.visual.radius * 1.85, 0.01, 8, 112]} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.42} />
         </mesh>
       ) : null}
     </group>
