@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
-import { Chakra_Petch, Inter, JetBrains_Mono } from "next/font/google";
+import { Chakra_Petch } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { LocaleProvider } from "@/components/layout/LocaleProvider";
@@ -11,18 +11,6 @@ import { getRequestLocale } from "@/lib/locale";
 import { siteIdentity } from "@/content/portfolio";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-mono",
-  display: "swap",
-});
-
 const chakraPetch = Chakra_Petch({
   subsets: ["latin", "latin-ext", "vietnamese"],
   weight: ["400", "500", "600", "700"],
@@ -31,9 +19,10 @@ const chakraPetch = Chakra_Petch({
 });
 
 const fontFallbackVariables = {
+  "--font-sans": chakraPetch.style.fontFamily,
   "--font-display": chakraPetch.style.fontFamily,
-  "--font-mono": jetBrainsMono.style.fontFamily,
-  "--font-tech": jetBrainsMono.style.fontFamily,
+  "--font-mono": chakraPetch.style.fontFamily,
+  "--font-tech": chakraPetch.style.fontFamily,
 } as CSSProperties;
 
 export const metadata: Metadata = {
@@ -62,7 +51,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html lang={locale}>
-      <body className={`${inter.variable} ${jetBrainsMono.variable} ${chakraPetch.variable}`} style={fontFallbackVariables}>
+      <body className={chakraPetch.variable} style={fontFallbackVariables}>
         <LocaleProvider initialLocale={locale}>
           <PWARegister />
           <SpaceshipCursor />
