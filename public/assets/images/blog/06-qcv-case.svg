@@ -23,14 +23,14 @@
     <g transform="translate(80, 60)">
         <rect width="44" height="44" rx="11" fill="rgba(255,255,255,0.18)"/>
         <text x="22" y="30" font-size="24" text-anchor="middle">💬</text>
-        <text x="55" y="19" font-family="Inter, sans-serif" font-weight="800" font-size="17" fill="white">ChatbotAI</text>
-        <text x="55" y="38" font-family="Inter, sans-serif" font-weight="500" font-size="12" fill="rgba(255,255,255,0.7)">ntdungdev.id.vn</text>
+        <text x="55" y="19" font-family="Chakra Petch, sans-serif" font-weight="800" font-size="17" fill="white">ChatbotAI</text>
+        <text x="55" y="38" font-family="Chakra Petch, sans-serif" font-weight="500" font-size="12" fill="rgba(255,255,255,0.7)">ntdungdev.id.vn</text>
     </g>
 
     <!-- Tag -->
     <g transform="translate(80, 160)">
         <rect x="0" y="0" width="180" height="36" rx="18" fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
-        <text x="90" y="23" font-family="Inter, sans-serif" font-weight="700" font-size="13" fill="white" text-anchor="middle" letter-spacing="0.05em">CASE STUDY</text>
+        <text x="90" y="23" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="13" fill="white" text-anchor="middle" letter-spacing="0.05em">CASE STUDY</text>
     </g>
 
     <!-- Emoji big (using foreignObject to avoid Pango font issues) -->
@@ -40,11 +40,11 @@
 
     <!-- Title (max width ~680px) -->
     <foreignObject x="80" y="230" width="680" height="260">
-        <div xmlns="http://www.w3.org/1999/xhtml" style="font-family: Inter, -apple-system, Arial, sans-serif; font-weight:800; font-size:58px; line-height:1.1; color:white; letter-spacing:-0.02em;">Case study QCV</div>
+        <div xmlns="http://www.w3.org/1999/xhtml" style="font-family: Chakra Petch, -apple-system, Arial, sans-serif; font-weight:800; font-size:58px; line-height:1.1; color:white; letter-spacing:-0.02em;">Case study QCV</div>
     </foreignObject>
 
     <!-- Subtitle -->
     <foreignObject x="80" y="500" width="750" height="80">
-        <div xmlns="http://www.w3.org/1999/xhtml" style="font-family: Inter, -apple-system, Arial, sans-serif; font-weight:500; font-size:20px; color:rgba(255,255,255,0.85);">3 brands quảng cáo · 3000 inbox/tháng · ROI 8 tuần</div>
+        <div xmlns="http://www.w3.org/1999/xhtml" style="font-family: Chakra Petch, -apple-system, Arial, sans-serif; font-weight:500; font-size:20px; color:rgba(255,255,255,0.85);">3 brands quảng cáo · 3000 inbox/tháng · ROI 8 tuần</div>
     </foreignObject>
 </svg>

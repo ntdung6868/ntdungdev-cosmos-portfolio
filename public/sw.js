@@ -1,4 +1,4 @@
-const CACHE_NAME = "ntdungdev-cosmos-shell-v5";
+const CACHE_NAME = "ntdungdev-cosmos-shell-v6";
 const SHELL_URLS = [
   "/",
   "/about",
