@@ -1,4 +1,4 @@
-const CACHE_NAME = "ntdungdev-cosmos-shell-v2";
+const CACHE_NAME = "ntdungdev-cosmos-shell-v4";
 const SHELL_URLS = [
   "/",
   "/about",
@@ -24,6 +24,12 @@ self.addEventListener("activate", (event) => {
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("fetch", (event) => {
