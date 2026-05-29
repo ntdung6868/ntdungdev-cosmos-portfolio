@@ -120,16 +120,16 @@ ls -la   # expect: .git/ .gitignore docs/
     "@react-three/drei": "10.7.7",
     "@react-three/fiber": "9.6.1",
     "@react-three/postprocessing": "3.0.4",
-    "framer-motion": "12.23.26",
+    "framer-motion": "12.40.0",
     "gray-matter": "4.0.3",
-    "lenis": "1.3.11",
+    "lenis": "1.3.23",
     "next": "15.5.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-markdown": "^9.0.1",
     "remark-gfm": "^4.0.0",
     "three": "0.184.0",
-    "zustand": "5.0.8"
+    "zustand": "5.0.14"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",
@@ -3139,6 +3139,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 **Files:**
 - Create: `components/layout/ScrollProvider.tsx`, `components/layout/ScrollTracker.tsx`
+- Create: `components/deck/DeckMount.tsx` (client wrapper — required because `next/dynamic` with `ssr: false` is NOT allowed in a Server Component in Next 15)
 - Modify: `app/layout.tsx` (add Cursor, HUD, BootScreen)
 - Modify: `app/page.tsx` (assemble everything)
 
@@ -3260,10 +3261,29 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
-- [ ] **Step 4: Update `app/page.tsx`** (full file; deck + modules)
+- [ ] **Step 4: Create `components/deck/DeckMount.tsx`** (client wrapper for the `ssr:false` dynamic import)
 
 ```tsx
+"use client";
+
 import dynamic from "next/dynamic";
+
+const DeckCanvas = dynamic(
+  () => import("@/components/deck/DeckCanvas").then((m) => m.DeckCanvas),
+  { ssr: false },
+);
+
+export function DeckMount() {
+  return <DeckCanvas />;
+}
+```
+
+> Why a wrapper: in Next 15, `next/dynamic(..., { ssr: false })` throws if called inside a Server Component. `app/page.tsx` is a Server Component (it renders the async `Work`/`Logs`), so the dynamic import must live in this `"use client"` file. Task 33 extends this same file to add the reduced-motion static fallback.
+
+- [ ] **Step 5: Update `app/page.tsx`** (full file; deck + modules)
+
+```tsx
+import { DeckMount } from "@/components/deck/DeckMount";
 import { ScrollProvider } from "@/components/layout/ScrollProvider";
 import { ScrollTracker } from "@/components/layout/ScrollTracker";
 import { Hero } from "@/components/modules/Hero";
@@ -3273,15 +3293,10 @@ import { Stack } from "@/components/modules/Stack";
 import { Logs } from "@/components/modules/Logs";
 import { Contact } from "@/components/modules/Contact";
 
-const DeckCanvas = dynamic(
-  () => import("@/components/deck/DeckCanvas").then((m) => m.DeckCanvas),
-  { ssr: false },
-);
-
 export default function Page() {
   return (
     <ScrollProvider>
-      <DeckCanvas />
+      <DeckMount />
       <ScrollTracker />
       <main className="relative z-10">
         <Hero />
@@ -3297,22 +3312,22 @@ export default function Page() {
 }
 ```
 
-> Note: `Work` and `Logs` are async server components rendered inside a client tree via composition — Next.js allows async server components as children. Since `page.tsx` is a server component by default and only `DeckCanvas`/`ScrollProvider` are client, this composes correctly.
+> Note: `Work` and `Logs` are async server components rendered inside a client tree via composition — Next.js allows async server components as children. `page.tsx` stays a server component; only `DeckMount`/`ScrollProvider`/`ScrollTracker` are client.
 
-- [ ] **Step 5: Verify the full app builds**
+- [ ] **Step 6: Verify the full app builds**
 
 Run: `npm run build`
-Expected: compiles; route `/` is dynamic (uses live fetch). No type errors.
+Expected: compiles; route `/` is dynamic (uses live fetch). No type errors. In particular, NO "ssr: false is not allowed with next/dynamic in Server Components" error (prevented by the `DeckMount` wrapper).
 
-- [ ] **Step 6: Manual visual check**
+- [ ] **Step 7: Manual visual check**
 
 Run: `npm run dev`, open `http://localhost:3000`.
 Expected: boot sequence → 3D deck (routing graph + console) behind scrollable modules; HUD visible on desktop; custom cursor active; cards tilt; project cards show "● live/cached" badges.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 8: Commit**
 
 ```bash
-git add app/layout.tsx app/page.tsx components/layout/ScrollProvider.tsx components/layout/ScrollTracker.tsx
+git add app/layout.tsx app/page.tsx components/deck/DeckMount.tsx components/layout/ScrollProvider.tsx components/layout/ScrollTracker.tsx
 git commit -m "feat: assemble deck page with smooth scroll + overlays
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -3600,7 +3615,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 **Files:**
 - Create: `components/fallback/StaticDeck.tsx`
-- Modify: `components/deck/DeckScene.tsx` (skip particles/heavy work when low — already partly handled; confirm)
+- Modify: `components/deck/DeckMount.tsx` (add reduced-motion → static branch; created in Task 29)
 - Create: `app/not-found.tsx`
 
 - [ ] **Step 1: Create `components/fallback/StaticDeck.tsx`** (CSS-only ambient backdrop)
@@ -3616,9 +3631,8 @@ export function StaticDeck() {
 }
 ```
 
-- [ ] **Step 2: Use the fallback in `app/page.tsx`** when reduced-motion is set. Replace the `DeckCanvas` usage with a client gate.
+- [ ] **Step 2: Modify `components/deck/DeckMount.tsx`** (created in Task 29) to branch to the static fallback when reduced-motion is set. Replace the whole file:
 
-Create `components/deck/DeckMount.tsx`:
 ```tsx
 "use client";
 
@@ -3644,38 +3658,9 @@ export function DeckMount() {
 }
 ```
 
-- [ ] **Step 3: Update `app/page.tsx`** to use `DeckMount` instead of importing `DeckCanvas` directly. Replace the dynamic import block and the `<DeckCanvas />` usage:
+> `app/page.tsx` already renders `<DeckMount />` (wired in Task 29), so no page change is needed here.
 
-```tsx
-import { DeckMount } from "@/components/deck/DeckMount";
-import { ScrollProvider } from "@/components/layout/ScrollProvider";
-import { ScrollTracker } from "@/components/layout/ScrollTracker";
-import { Hero } from "@/components/modules/Hero";
-import { About } from "@/components/modules/About";
-import { Work } from "@/components/modules/Work";
-import { Stack } from "@/components/modules/Stack";
-import { Logs } from "@/components/modules/Logs";
-import { Contact } from "@/components/modules/Contact";
-
-export default function Page() {
-  return (
-    <ScrollProvider>
-      <DeckMount />
-      <ScrollTracker />
-      <main className="relative z-10">
-        <Hero />
-        <About />
-        <Work />
-        <Stack />
-        <Logs />
-        <Contact />
-      </main>
-    </ScrollProvider>
-  );
-}
-```
-
-- [ ] **Step 4: Create `app/not-found.tsx`**
+- [ ] **Step 3: Create `app/not-found.tsx`**
 
 ```tsx
 import Link from "next/link";
@@ -3699,17 +3684,17 @@ export default function NotFound() {
 }
 ```
 
-- [ ] **Step 5: Verify**
+- [ ] **Step 4: Verify**
 
 Run: `npm run build`
 Expected: compiles; `/_not-found` present. No errors.
 
-- [ ] **Step 6: Manual check** — toggle OS "Reduce Motion" and reload: the 3D canvas is replaced by the static ambient backdrop; all content remains readable and scrollable.
+- [ ] **Step 5: Manual check** — toggle OS "Reduce Motion" and reload: the 3D canvas is replaced by the static ambient backdrop; all content remains readable and scrollable.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add components/fallback/ components/deck/DeckMount.tsx app/page.tsx app/not-found.tsx
+git add components/fallback/ components/deck/DeckMount.tsx app/not-found.tsx
 git commit -m "feat: reduced-motion static fallback + themed 404
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
