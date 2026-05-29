@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ElementType } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 type RevealVariant = "up" | "fade" | "scale" | "left" | "right";
@@ -12,20 +12,17 @@ type RevealVariant = "up" | "fade" | "scale" | "left" | "right";
  */
 export function Reveal({
   children,
-  as,
   variant = "up",
   delay = 0,
   className,
 }: {
   children: React.ReactNode;
-  as?: ElementType;
   variant?: RevealVariant;
   /** seconds */
   delay?: number;
   className?: string;
 }) {
-  const Tag = (as ?? "div") as ElementType;
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -59,7 +56,7 @@ export function Reveal({
   };
 
   return (
-    <Tag
+    <div
       ref={ref}
       className={cn("will-change-transform", className)}
       style={{
@@ -69,6 +66,6 @@ export function Reveal({
       }}
     >
       {children}
-    </Tag>
+    </div>
   );
 }

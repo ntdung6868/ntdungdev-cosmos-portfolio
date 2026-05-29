@@ -28,7 +28,6 @@ export function About() {
         <Reveal variant="up">
           <Panel>
             <TextReveal
-              as="p"
               className="text-lg leading-relaxed text-ink/85"
               text="I'm a full-stack engineer who builds across the whole AI & web stack — AI chatbots that talk to customers, n8n automations that run the busywork, CRMs and dashboards that run the business, custom WordPress sites for clients, and the developer tooling that routes AI under the hood."
               stagger={0.022}

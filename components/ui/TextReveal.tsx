@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ElementType } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,21 +11,18 @@ import { cn } from "@/lib/utils";
  */
 export function TextReveal({
   text,
-  as,
   className,
   stagger = 0.04,
   start = 0,
 }: {
   text: string;
-  as?: ElementType;
   className?: string;
   /** seconds between words */
   stagger?: number;
   /** initial delay (seconds) */
   start?: number;
 }) {
-  const Tag = (as ?? "p") as ElementType;
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLParagraphElement>(null);
   const [shown, setShown] = useState(false);
   const words = text.split(" ");
 
@@ -52,11 +49,10 @@ export function TextReveal({
   }, []);
 
   return (
-    <Tag ref={ref} className={cn(className)}>
+    <p ref={ref} className={cn(className)}>
       {words.map((w, i) => (
         <span
           key={`${w}-${i}`}
-          aria-hidden={false}
           className="inline-block will-change-transform"
           style={{
             opacity: shown ? 1 : 0,
@@ -70,6 +66,6 @@ export function TextReveal({
           {i < words.length - 1 ? " " : ""}
         </span>
       ))}
-    </Tag>
+    </p>
   );
 }

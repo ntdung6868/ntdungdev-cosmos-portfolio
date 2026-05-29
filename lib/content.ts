@@ -27,10 +27,21 @@ function parseFile(kind: ContentKind, file: string): ContentEntry {
     slug: String(data.slug ?? file.replace(/\.md$/, "")),
     title: String(data.title ?? "Untitled"),
     summary: String(data.summary ?? ""),
-    date: String(data.date ?? ""),
+    date: normalizeDate(data.date),
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     body: content.trim(),
   };
+}
+
+/**
+ * Coerce a frontmatter date to a stable ISO `YYYY-MM-DD`. YAML auto-parses
+ * unquoted dates into JS Date objects, whose default String() is the ugly
+ * "Mon May 18 2026 07:00:00 GMT+0700 (…)" — this normalizes that away.
+ */
+function normalizeDate(value: unknown): string {
+  if (!value) return "";
+  const d = value instanceof Date ? value : new Date(String(value));
+  return Number.isNaN(d.getTime()) ? String(value) : d.toISOString().slice(0, 10);
 }
 
 export function getAllContent(kind: ContentKind): ContentEntry[] {
@@ -48,4 +59,18 @@ export function getContentBySlug(
   slug: string,
 ): ContentEntry | null {
   return getAllContent(kind).find((e) => e.slug === slug) ?? null;
+}
+
+/** Previous/next entries (by sorted order) for in-article navigation. */
+export function getAdjacent(
+  kind: ContentKind,
+  slug: string,
+): { prev: ContentEntry | null; next: ContentEntry | null } {
+  const all = getAllContent(kind);
+  const i = all.findIndex((e) => e.slug === slug);
+  if (i === -1) return { prev: null, next: null };
+  return {
+    prev: i > 0 ? all[i - 1] : null,
+    next: i < all.length - 1 ? all[i + 1] : null,
+  };
 }
