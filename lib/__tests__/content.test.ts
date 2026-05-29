@@ -13,7 +13,7 @@ describe("content loader", () => {
   it("returns one entry by slug, including the markdown body", () => {
     const item = getContentBySlug("work", "cliproxyapi");
     expect(item?.body).toContain("CLIProxyAPI");
-    expect(item?.summary).toBe("One local gateway for every AI CLI.");
+    expect(item?.summary).toBe("One local gateway that turns Gemini CLI, ChatGPT Codex, Claude Code and Qwen into a single OpenAI/Gemini/Claude-compatible API.");
   });
 
   it("returns null for an unknown slug", () => {
