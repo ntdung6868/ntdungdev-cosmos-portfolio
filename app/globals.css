@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #05060a;
+  --bg-deep: #0a0e1a;
+  --surface: #0e1320;
+  --cyan: #22d3ee;
+  --magenta: #f0398b;
+  --term-green: #4ade80;
+  --amber: #fbbf24;
+  --ink: #e7ecf5;
+  --muted: #8a93a6;
+  --border: rgba(255, 255, 255, 0.08);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  html {
+    scroll-behavior: auto; /* Lenis owns smooth scrolling */
+  }
+  body {
+    background:
+      radial-gradient(120% 80% at 50% -10%, #0d1426 0%, var(--bg) 55%) fixed,
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  ::selection {
+    background: rgba(34, 211, 238, 0.3);
+    color: #fff;
+  }
+}
+
+@layer components {
+  .panel {
+    background: color-mix(in srgb, var(--surface) 75%, transparent);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    border-radius: 14px;
+  }
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(34, 211, 238, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+}
+
+/* Hide native cursor on devices with a precise pointer (custom reticle takes over) */
+@media (pointer: fine) {
+  body.has-custom-cursor,
+  body.has-custom-cursor * {
+    cursor: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
