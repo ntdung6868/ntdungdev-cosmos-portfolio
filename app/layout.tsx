@@ -1,40 +1,38 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { Space_Grotesk, JetBrains_Mono, Inter } from "next/font/google";
+import { Cursor } from "@/components/ui/Cursor";
+import { HUD } from "@/components/ui/HUD";
+import { BootScreen } from "@/components/ui/BootScreen";
+import { siteConfig } from "@/lib/seo";
 
-const display = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-});
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  display: "swap",
-});
-const body = Inter({
-  subsets: ["latin"],
-  variable: "--font-body",
-  display: "swap",
-});
+const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Nguyễn Trí Dũng — I build the tooling that routes AI",
+  metadataBase: new URL(siteConfig.url),
+  title: `${siteConfig.name} — ${siteConfig.tagline}`,
   description:
     "AI tooling & full-stack engineer. Creator of CLIProxyAPI, codex-cli-switcher, and claude-account-switcher.",
+  openGraph: {
+    title: `${siteConfig.name} — ${siteConfig.tagline}`,
+    description: "AI tooling & full-stack engineer.",
+    url: siteConfig.url,
+    siteName: siteConfig.name,
+    type: "website",
+  },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${display.variable} ${mono.variable} ${body.variable}`}
-    >
-      <body>{children}</body>
+    <html lang="en" className={`${display.variable} ${mono.variable} ${body.variable}`}>
+      <body>
+        <BootScreen />
+        <Cursor />
+        <HUD />
+        {children}
+      </body>
     </html>
   );
 }
