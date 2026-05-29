@@ -5,6 +5,7 @@ import { Cursor } from "@/components/ui/Cursor";
 import { HUD } from "@/components/ui/HUD";
 import { BootScreen } from "@/components/ui/BootScreen";
 import { Atmosphere } from "@/components/ui/Atmosphere";
+import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { siteConfig } from "@/lib/seo";
 
 const description =
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${display.variable} ${mono.variable} ${body.variable}`}>
       <body>
         <Atmosphere />
+        <ScrollProgress />
         <BootScreen />
         <Cursor />
         <HUD />
