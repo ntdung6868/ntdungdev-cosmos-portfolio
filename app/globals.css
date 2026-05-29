@@ -50,6 +50,25 @@
       linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
     background-size: 48px 48px;
   }
+  /* Hero headline: vertical white→cyan gradient with a soft outer glow */
+  .hero-name {
+    background: linear-gradient(
+      180deg,
+      #ffffff 0%,
+      #d7eef6 42%,
+      #22d3ee 118%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: -0.025em;
+    filter: drop-shadow(0 0 36px rgba(34, 211, 238, 0.3));
+  }
+  .text-glow-cyan {
+    text-shadow:
+      0 0 18px rgba(34, 211, 238, 0.55),
+      0 0 2px rgba(34, 211, 238, 0.8);
+  }
 }
 
 /* Hide native cursor on devices with a precise pointer (custom reticle takes over) */

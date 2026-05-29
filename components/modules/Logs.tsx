@@ -20,7 +20,9 @@ export function Logs() {
               <span className="text-term-green">
                 [{String(i + 1).padStart(2, "0")}]
               </span>
-              <span className="text-muted">{post.date}</span>
+              <span className="text-muted tabular-nums">
+                {post.date.replace(/-/g, ".")}
+              </span>
               <span className="flex-1 text-ink/85 hover:text-cyan">
                 {post.title}
               </span>

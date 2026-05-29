@@ -2,11 +2,17 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferGeometry, Float32BufferAttribute, Points, Vector3 } from "three";
+import {
+  AdditiveBlending,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Points,
+  Vector3,
+} from "three";
 
 /**
- * Particles travelling from `from` to `to` along a slightly curved path,
- * looping. Cheap GPU points; count scales with quality.
+ * Particles travelling from `from` to `to` along a curved path, looping.
+ * Additive-blended glowing points; count scales with quality.
  */
 export function ParticleFlow({
   from,
@@ -25,12 +31,7 @@ export function ParticleFlow({
   const a = useMemo(() => new Vector3(...from), [from]);
   const b = useMemo(() => new Vector3(...to), [to]);
   const mid = useMemo(
-    () =>
-      a
-        .clone()
-        .add(b)
-        .multiplyScalar(0.5)
-        .add(new Vector3(0, 0.6, 0)),
+    () => a.clone().add(b).multiplyScalar(0.5).add(new Vector3(0, 0.7, 0)),
     [a, b],
   );
   const offsets = useMemo(
@@ -70,11 +71,14 @@ export function ParticleFlow({
   return (
     <points ref={ref} geometry={geometry}>
       <pointsMaterial
-        size={0.06}
+        size={0.085}
         color={color}
         transparent
-        opacity={0.9}
+        opacity={0.95}
         depthWrite={false}
+        blending={AdditiveBlending}
+        toneMapped={false}
+        sizeAttenuation
       />
     </points>
   );

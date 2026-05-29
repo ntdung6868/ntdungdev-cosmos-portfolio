@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
-import type { Group } from "three";
+import type { Group, Mesh } from "three";
 import { ModelNode } from "./ModelNode";
 import { ParticleFlow } from "./ParticleFlow";
 import { useDeck } from "@/stores/useDeck";
@@ -11,34 +11,46 @@ import { useDeck } from "@/stores/useDeck";
 const HUB: [number, number, number] = [0, 0, 0];
 
 const NODES: { label: string; position: [number, number, number]; color: string }[] = [
-  { label: "gpt", position: [2.4, 0.8, -0.4], color: "#4ade80" },
-  { label: "claude", position: [2.6, -0.6, 0.6], color: "#f0398b" },
-  { label: "gemini", position: [-2.4, 0.9, 0.3], color: "#22d3ee" },
-  { label: "qwen", position: [-2.6, -0.7, -0.5], color: "#fbbf24" },
+  { label: "gpt", position: [2.7, 1.0, -0.5], color: "#4ade80" },
+  { label: "claude", position: [2.9, -0.9, 0.7], color: "#f0398b" },
+  { label: "gemini", position: [-2.7, 1.1, 0.4], color: "#38bdf8" },
+  { label: "qwen", position: [-2.9, -1.0, -0.6], color: "#fbbf24" },
 ];
 
 export function RoutingGraph() {
   const group = useRef<Group>(null);
+  const core = useRef<Mesh>(null);
   const quality = useDeck((s) => s.quality);
-  const particleCount = quality === "high" ? 40 : 12;
+  const particleCount = quality === "high" ? 46 : 14;
 
   useFrame((state) => {
-    if (group.current)
-      group.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.1) * 0.25;
+    const t = state.clock.elapsedTime;
+    if (group.current) group.current.rotation.y = Math.sin(t * 0.1) * 0.28;
+    if (core.current) {
+      const s = 1 + Math.sin(t * 1.6) * 0.06;
+      core.current.scale.setScalar(s);
+    }
   });
 
   return (
-    <group ref={group}>
-      {/* central hub */}
+    // pushed slightly up and back so the hero headline reads clearly in front
+    <group ref={group} position={[0, 0.2, -0.6]}>
+      {/* central hub: bright core + wireframe shell */}
+      <mesh ref={core}>
+        <icosahedronGeometry args={[0.26, 2]} />
+        <meshBasicMaterial color="#a5f3fc" toneMapped={false} />
+      </mesh>
       <mesh>
-        <icosahedronGeometry args={[0.5, 2]} />
+        <icosahedronGeometry args={[0.55, 2]} />
         <meshStandardMaterial
           color="#22d3ee"
           emissive="#22d3ee"
-          emissiveIntensity={0.8}
+          emissiveIntensity={1.4}
           metalness={0.8}
           roughness={0.2}
           wireframe
+          transparent
+          opacity={0.7}
         />
       </mesh>
 
@@ -47,9 +59,9 @@ export function RoutingGraph() {
           <Line
             points={[HUB, n.position]}
             color={n.color}
-            lineWidth={1}
+            lineWidth={1.2}
             transparent
-            opacity={0.25}
+            opacity={0.4}
           />
           <ModelNode
             label={n.label}
@@ -62,7 +74,7 @@ export function RoutingGraph() {
             to={n.position}
             count={particleCount}
             color={n.color}
-            speed={0.35 + i * 0.05}
+            speed={0.4 + i * 0.05}
           />
         </group>
       ))}

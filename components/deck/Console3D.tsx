@@ -43,14 +43,20 @@ export function Console3D() {
   const text = useTypewriter(COMMANDS);
 
   return (
-    <Float speed={1.2} rotationIntensity={0.25} floatIntensity={0.5}>
-      <group ref={ref} position={[0, 0, 1.6]}>
-        <RoundedBox args={[3.2, 1.8, 0.12]} radius={0.08} smoothness={4}>
+    <Float speed={1.1} rotationIntensity={0.18} floatIntensity={0.45}>
+      {/* docked to the lower-right so it frames — not collides with — the headline */}
+      <group
+        ref={ref}
+        position={[1.9, -1.7, 1.3]}
+        rotation={[0.18, -0.32, 0]}
+        scale={0.82}
+      >
+        <RoundedBox args={[3.2, 1.85, 0.12]} radius={0.08} smoothness={4}>
           <meshStandardMaterial
-            color="#0e1320"
+            color="#0b1018"
             emissive="#0a0e1a"
-            metalness={0.6}
-            roughness={0.4}
+            metalness={0.65}
+            roughness={0.35}
           />
         </RoundedBox>
         <Html
@@ -59,11 +65,14 @@ export function Console3D() {
           position={[0, 0, 0.07]}
           className="select-none"
         >
-          <div className="w-[420px] rounded-md bg-black/70 p-4 font-mono text-[13px] leading-relaxed text-term-green shadow-glow">
-            <div className="mb-2 flex gap-1.5">
+          <div className="w-[420px] rounded-md border border-cyan/20 bg-black/80 p-4 font-mono text-[13px] leading-relaxed text-term-green shadow-glow">
+            <div className="mb-2 flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[#27c93f]" />
+              <span className="ml-2 text-[10px] uppercase tracking-widest text-muted">
+                cliproxyapi · :8317
+              </span>
             </div>
             <div className="text-muted">ntdung@deck ~ %</div>
             <div className="mt-1">
