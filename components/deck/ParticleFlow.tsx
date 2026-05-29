@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferGeometry, Float32BufferAttribute, Points, Vector3 } from "three";
 
@@ -46,6 +46,9 @@ export function ParticleFlow({
     );
     return g;
   }, [count]);
+
+  // Release the GPU buffer when count changes (quality flip) or on unmount.
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   useFrame((state) => {
     const pts = ref.current;
