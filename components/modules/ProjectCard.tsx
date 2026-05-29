@@ -40,9 +40,14 @@ export function ProjectCard({
         ref={ref}
         onMouseMove={tilt}
         onMouseLeave={reset}
-        className="panel group h-full p-6 transition-[transform,box-shadow] duration-200 hover:shadow-glow"
+        className="panel hud-corners group relative h-full overflow-hidden p-6 transition-[transform,box-shadow] duration-200 hover:border-cyan/30 hover:shadow-glow"
       >
-        <div className="flex items-start justify-between gap-3">
+        {/* hover sheen sweep */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-cyan/[0.07] to-transparent transition-transform duration-700 group-hover:translate-x-full"
+        />
+        <div className="relative flex items-start justify-between gap-3">
           <Link
             href={`/work/${project.slug}`}
             className="font-display text-xl font-bold text-ink group-hover:text-cyan"
@@ -57,11 +62,11 @@ export function ProjectCard({
           )}
         </div>
 
-        <p className="mt-3 text-sm leading-relaxed text-ink/70">
+        <p className="relative mt-3 text-sm leading-relaxed text-ink/70">
           {project.tagline}
         </p>
 
-        <div className="mt-4 flex flex-wrap gap-1.5">
+        <div className="relative mt-4 flex flex-wrap gap-1.5">
           {project.tags.slice(0, 4).map((t) => (
             <span
               key={t}
@@ -72,7 +77,7 @@ export function ProjectCard({
           ))}
         </div>
 
-        <div className="mt-5 border-t border-[var(--border)] pt-4">
+        <div className="relative mt-5 border-t border-[var(--border)] pt-4">
           <StatBadge stats={stats} />
           <div className="mt-3 flex gap-4 font-mono text-xs">
             <a

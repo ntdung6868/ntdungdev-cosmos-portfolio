@@ -6,8 +6,13 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 const GROUPS: { label: string; items: string[] }[] = [
   { label: "languages", items: ["TypeScript", "Go", "Python", "PHP", "Shell"] },
   { label: "frontend", items: ["Next.js", "React", "Tailwind", "Three.js"] },
-  { label: "backend", items: ["Node.js", "Prisma", "SQLite", "REST"] },
-  { label: "ai & infra", items: ["OAuth", "AI Gateways", "Docker", "Vercel"] },
+  { label: "backend & data", items: ["Node.js", "Prisma", "SQLite", "REST"] },
+  {
+    label: "ai & automation",
+    items: ["AI Chatbots", "n8n", "AI Gateways", "OAuth"],
+  },
+  { label: "cms & sites", items: ["WordPress", "CRM", "Landing Pages", "SEO"] },
+  { label: "infra", items: ["Docker", "Vercel", "Cron", "Webhooks"] },
 ];
 
 export function Stack() {
@@ -15,7 +20,7 @@ export function Stack() {
     <section id="stack" data-module="stack" className="px-6 py-32">
       <div className="mx-auto max-w-5xl">
         <SectionHeading index="03 / stack" title="Toolkit" />
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {GROUPS.map((g, gi) => (
             <div key={g.label}>
               <div className="mb-3 font-mono text-xs uppercase tracking-widest text-cyan">

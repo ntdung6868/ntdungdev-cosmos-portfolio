@@ -69,6 +69,82 @@
       0 0 18px rgba(34, 211, 238, 0.55),
       0 0 2px rgba(34, 211, 238, 0.8);
   }
+
+  /* HUD corner brackets for cards/panels */
+  .hud-corners::before,
+  .hud-corners::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--cyan);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+  .hud-corners::before {
+    top: 8px;
+    left: 8px;
+    border-top: 1px solid;
+    border-left: 1px solid;
+  }
+  .hud-corners::after {
+    bottom: 8px;
+    right: 8px;
+    border-bottom: 1px solid;
+    border-right: 1px solid;
+  }
+  .group:hover .hud-corners::before,
+  .group:hover .hud-corners::after {
+    opacity: 0.8;
+  }
+}
+
+@layer utilities {
+  /* aurora gradient mesh — slow-drifting atmospheric color */
+  .aurora {
+    background:
+      radial-gradient(
+        38% 44% at 18% 22%,
+        rgba(34, 211, 238, 0.16),
+        transparent 70%
+      ),
+      radial-gradient(
+        36% 42% at 84% 30%,
+        rgba(240, 57, 139, 0.13),
+        transparent 70%
+      ),
+      radial-gradient(
+        50% 50% at 60% 86%,
+        rgba(56, 189, 248, 0.1),
+        transparent 72%
+      );
+    animation: aurora-drift 26s ease-in-out infinite alternate;
+  }
+  @keyframes aurora-drift {
+    0% {
+      transform: translate3d(-2%, -1%, 0) scale(1.05);
+      filter: hue-rotate(0deg);
+    }
+    100% {
+      transform: translate3d(2%, 2%, 0) scale(1.12);
+      filter: hue-rotate(22deg);
+    }
+  }
+  /* faint CRT scanlines */
+  .scanlines {
+    background-image: repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+  /* SVG grain noise */
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  }
 }
 
 /* Hide native cursor on devices with a precise pointer (custom reticle takes over) */

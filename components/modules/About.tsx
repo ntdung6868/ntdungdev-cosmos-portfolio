@@ -12,6 +12,7 @@ const STACK = [
   "Next.js / React",
   "Tailwind",
   "WordPress / PHP",
+  "n8n",
   "OAuth",
   "Docker",
   "SQLite / Prisma",
@@ -24,18 +25,19 @@ export function About() {
         <SectionHeading index="01 / about" title="Operator profile" />
         <Panel>
           <p className="text-lg leading-relaxed text-ink/80">
-            I&apos;m an AI tooling &amp; full-stack engineer. I build the infrastructure
-            that sits between developers and AI models — gateways that route
-            requests across providers, CLIs that switch backends and accounts
-            safely, and the chatbots and scrapers that put AI to work for
-            clients.
+            I&apos;m a full-stack engineer who builds across the whole AI &amp;
+            web stack — AI chatbots that talk to customers, n8n automations that
+            run the busywork, CRMs and dashboards that run the business, custom
+            WordPress sites for clients, and the developer tooling that routes AI
+            under the hood.
           </p>
           <p className="mt-4 leading-relaxed text-ink/70">
             My flagship is <span className="text-cyan">CLIProxyAPI</span>, a local
-            gateway unifying Gemini, Codex, Claude, and Qwen behind one API. On
-            top of it I ship developer CLIs like{" "}
-            <span className="text-cyan">cxsw</span> and{" "}
-            <span className="text-cyan">csw</span> on npm.
+            gateway unifying Gemini, Codex, Claude, and Qwen behind one API, with
+            CLIs like <span className="text-cyan">cxsw</span> and{" "}
+            <span className="text-cyan">csw</span> on npm. Around it I ship
+            client work: chatbot widgets, marketing sites, scrapers, and
+            automation pipelines — front end to infra.
           </p>
 
           <div className="mt-8 flex flex-wrap gap-2">
