@@ -64,10 +64,12 @@
     letter-spacing: -0.025em;
     filter: drop-shadow(0 0 36px rgba(34, 211, 238, 0.3));
   }
+  /* Crisp cyan with a soft halo. The glyph color carries legibility; the glow
+     is a faint single blur only (the old 0 0 2px tight shadow smeared the mono
+     text and made it look doubled / blurry). */
   .text-glow-cyan {
-    text-shadow:
-      0 0 18px rgba(34, 211, 238, 0.55),
-      0 0 2px rgba(34, 211, 238, 0.8);
+    color: #7ce9f7;
+    text-shadow: 0 0 10px rgba(34, 211, 238, 0.28);
   }
 
   /* HUD corner brackets for cards/panels */
