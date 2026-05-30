@@ -31,8 +31,10 @@ export function Cursor() {
       );
     };
     const loop = () => {
-      rx += (x - rx) * 0.18;
-      ry += (y - ry) * 0.18;
+      // Tight follow: ring stays close to the dot even on fast flicks, with
+      // just a hint of smoothing so it still feels alive (was 0.18 = too laggy).
+      rx += (x - rx) * 0.4;
+      ry += (y - ry) * 0.4;
       if (ring.current)
         ring.current.style.transform = `translate(${rx}px, ${ry}px)`;
       raf = requestAnimationFrame(loop);
