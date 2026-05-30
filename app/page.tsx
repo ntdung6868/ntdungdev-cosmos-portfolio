@@ -2,6 +2,7 @@ import { DeckMount } from "@/components/deck/DeckMount";
 import { ScrollProvider } from "@/components/layout/ScrollProvider";
 import { ScrollTracker } from "@/components/layout/ScrollTracker";
 import { Hero } from "@/components/modules/Hero";
+import { Marquee } from "@/components/ui/Marquee";
 import { About } from "@/components/modules/About";
 import { Work } from "@/components/modules/Work";
 import { Stack } from "@/components/modules/Stack";
@@ -15,6 +16,7 @@ export default function Page() {
       <ScrollTracker />
       <main className="relative z-10">
         <Hero />
+        <Marquee />
         <About />
         {/* Work and Logs are async server components */}
         <Work />

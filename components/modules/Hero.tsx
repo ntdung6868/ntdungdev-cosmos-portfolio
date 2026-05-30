@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { RotatingLine } from "@/components/ui/RotatingLine";
 import { siteConfig } from "@/lib/seo";
@@ -15,6 +15,7 @@ const ROUTES = [
 const ease = [0.22, 1, 0.36, 1] as const;
 
 export function Hero() {
+  const reduce = useReducedMotion();
   return (
     <section
       id="hero"
@@ -43,14 +44,61 @@ export function Hero() {
           {siteConfig.role}
         </motion.div>
 
-        <motion.h1
+        {/* hero name + chromatic ghosts + sweeping beam */}
+        <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25, ease, duration: 0.7 }}
-          className="hero-name font-display text-6xl font-bold leading-[0.9] md:text-[8.5rem]"
+          className="relative"
         >
-          {siteConfig.name}
-        </motion.h1>
+          {/* chromatic-split ghost: cyan, offset left */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 select-none font-display text-6xl font-bold leading-[0.9] text-cyan opacity-[0.18] blur-[2px] md:text-[8.5rem]"
+            style={{ transform: "translate3d(-4px, 1px, 0)" }}
+          >
+            {siteConfig.name}
+          </span>
+          {/* chromatic-split ghost: magenta, offset right */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 select-none font-display text-6xl font-bold leading-[0.9] text-magenta opacity-[0.18] blur-[2px] md:text-[8.5rem]"
+            style={{ transform: "translate3d(4px, -1px, 0)" }}
+          >
+            {siteConfig.name}
+          </span>
+
+          {/* real headline — stays the focal point */}
+          <h1 className="hero-name relative font-display text-6xl font-bold leading-[0.9] md:text-[8.5rem]">
+            {siteConfig.name}
+          </h1>
+
+          {/* sweeping glow beam underline */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none relative mx-auto mt-5 h-px w-[min(86%,720px)] overflow-hidden"
+          >
+            <motion.div
+              className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-cyan to-transparent shadow-glow"
+              initial={false}
+              animate={
+                reduce
+                  ? { x: "50%", opacity: 0.35 }
+                  : { x: ["-60%", "160%"], opacity: [0, 0.9, 0] }
+              }
+              transition={
+                reduce
+                  ? { duration: 0 }
+                  : {
+                      duration: 3.6,
+                      repeat: Infinity,
+                      ease,
+                      repeatDelay: 0.4,
+                    }
+              }
+            />
+          </div>
+        </motion.div>
 
         {/* rotating typewriter — shows the full breadth of what he builds */}
         <div className="mt-7 flex min-h-[2em] items-center justify-center font-mono text-base text-ink/90 md:text-2xl">
@@ -74,6 +122,16 @@ export function Hero() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.7 + i * 0.07, ease }}
+              whileHover={
+                reduce
+                  ? undefined
+                  : {
+                      y: -2,
+                      color: "var(--cyan)",
+                      borderColor: "rgba(34,211,238,0.4)",
+                      boxShadow: "0 0 16px -2px rgba(34,211,238,0.45)",
+                    }
+              }
               className="rounded-full border border-[var(--border)] bg-white/[0.03] px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-ink/65 backdrop-blur-sm hover:border-cyan/40 hover:text-cyan"
             >
               {c}

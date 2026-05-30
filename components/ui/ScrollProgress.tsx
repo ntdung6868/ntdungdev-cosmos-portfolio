@@ -10,7 +10,7 @@ import { useDeck } from "@/stores/useDeck";
 export function ScrollProgress() {
   const progress = useDeck((s) => s.scrollProgress);
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px]">
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-[85] h-[2px]">
       <div
         className="h-full origin-left bg-gradient-to-r from-cyan via-[#38bdf8] to-magenta"
         style={{

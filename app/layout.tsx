@@ -6,6 +6,8 @@ import { HUD } from "@/components/ui/HUD";
 import { BootScreen } from "@/components/ui/BootScreen";
 import { Atmosphere } from "@/components/ui/Atmosphere";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
+import { StatusRail } from "@/components/ui/StatusRail";
+import { CommandPalette } from "@/components/ui/CommandPalette";
 import { siteConfig } from "@/lib/seo";
 
 const description =
@@ -37,7 +39,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <BootScreen />
         <Cursor />
         <HUD />
+        <StatusRail />
         {children}
+        <CommandPalette />
       </body>
     </html>
   );
