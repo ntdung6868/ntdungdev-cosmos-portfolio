@@ -16,9 +16,9 @@ const EXPERIENCE = [
     org: "Independent / Open Source",
     period: "2023 – present",
     bullets: [
-      "Built CLIProxyAPI: a local gateway that wraps Gemini CLI, ChatGPT Codex, Claude Code, and Qwen behind one OpenAI/Gemini/Claude-compatible API.",
-      "Published codex-cli-switcher (cxsw) and claude-account-switcher (csw) on npm; combined 1 000+ downloads.",
-      "Shipped 9router — routes Claude Code, Codex, Cursor, Cline & Copilot through a single local proxy.",
+      "Published codex-cli-switcher (cxsw) and claude-account-switcher (csw) on npm — my own CLIs for switching AI coding backends and accounts.",
+      "Contributed to CLIProxyAPI — a local gateway that wraps Gemini CLI, ChatGPT Codex, Claude Code, and Qwen behind one OpenAI/Gemini/Claude-compatible API.",
+      "Contributed to 9router — routes Claude Code, Codex, Cursor, Cline & Copilot through a single local proxy.",
     ],
   },
   {
@@ -26,8 +26,8 @@ const EXPERIENCE = [
     org: "Client Projects",
     period: "2021 – 2023",
     bullets: [
-      "Delivered Social Comments Scraper: full-stack TypeScript app that harvests structured social data at scale.",
-      "Built an AI Chatbot WordPress plugin with a custom PHP back-end and React chat widget.",
+      "Built Social Comments Scraper: full-stack React app that harvests and structures social comments at scale (live demo deployed).",
+      "Built an AI chatbot landing page and embeddable chat widget for a WordPress chatbot product.",
     ],
   },
 ];

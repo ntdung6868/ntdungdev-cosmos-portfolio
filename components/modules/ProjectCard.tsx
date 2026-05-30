@@ -55,10 +55,16 @@ export function ProjectCard({
           >
             {project.title}
           </Link>
-          {project.featured && (
-            <span className="rounded-full bg-magenta/15 px-2 py-0.5 font-mono text-[10px] uppercase text-magenta">
-              flagship
+          {project.role === "contributor" ? (
+            <span className="rounded-full border border-amber/30 bg-amber/10 px-2 py-0.5 font-mono text-[10px] uppercase text-amber">
+              contributor
             </span>
+          ) : (
+            project.featured && (
+              <span className="rounded-full bg-magenta/15 px-2 py-0.5 font-mono text-[10px] uppercase text-magenta">
+                flagship
+              </span>
+            )
           )}
         </div>
 
@@ -98,6 +104,17 @@ export function ProjectCard({
                 data-cursor="pointer"
               >
                 npm →
+              </a>
+            )}
+            {project.links.demo && (
+              <a
+                href={project.links.demo}
+                target="_blank"
+                rel="noreferrer"
+                className="text-cyan hover:underline"
+                data-cursor="pointer"
+              >
+                live ↗
               </a>
             )}
           </div>

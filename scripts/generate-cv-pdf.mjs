@@ -40,7 +40,8 @@ const EXPERIENCE = [
     org: "Freelance & Product Work",
     period: "2021 — present",
     points: [
-      "Build AI gateways, chatbots, and automation pipelines for clients and my own products.",
+      "Publish my own CLIs on npm (cxsw, csw) for switching AI coding backends & accounts.",
+      "Contribute to AI-gateway tooling (CLIProxyAPI, 9router) that routes multiple model CLIs.",
       "Ship full-stack web apps: Next.js/React front ends, Node/Go services, SQLite/Postgres data.",
       "Design and run n8n workflows that automate content, scraping, and ops.",
     ],
@@ -50,19 +51,19 @@ const EXPERIENCE = [
     org: "Client Projects",
     period: "2019 — 2021",
     points: [
-      "Delivered custom WordPress themes, plugins, and landing pages for SMB clients.",
-      "Integrated CRMs, payment flows, and marketing automation.",
+      "Built AI chatbot landing pages and embeddable chat widgets for WordPress products.",
+      "Delivered custom WordPress themes, plugins, CRMs, payment flows, and marketing automation.",
     ],
   },
 ];
 
 const WORK = [
-  ["CLIProxyAPI", "2025", "Local gateway that unifies Gemini, Codex, Claude, and Qwen behind one OpenAI-compatible API."],
-  ["codex-cli-switcher (cxsw)", "2025", "macOS CLI that routes the OpenAI Codex CLI between native ChatGPT, CLIProxyAPI, and 9Router backends."],
-  ["claude-account-switcher (csw)", "2025", "Switch between multiple Claude Code accounts on one machine — OAuth snapshots, secure by construction."],
-  ["9router", "2025", "Connect Claude Code, Codex, Cursor, Cline & Copilot through one local router."],
-  ["AI Chatbot WordPress Plugin", "2025", "Drop-in AI chat widget for WordPress sites, with a marketing landing page."],
-  ["Social Comments Scraper", "2025", "Full-stack scraper that harvests and structures social comments at scale."],
+  ["codex-cli-switcher (cxsw)", "2025", "My macOS CLI that routes the OpenAI Codex CLI between native ChatGPT, CLIProxyAPI, and 9Router backends."],
+  ["claude-account-switcher (csw)", "2025", "My CLI to switch between multiple Claude Code accounts on one machine — OAuth snapshots, secure by construction."],
+  ["CLIProxyAPI  (contributor)", "2025", "Local gateway that unifies Gemini, Codex, Claude, and Qwen behind one OpenAI-compatible API."],
+  ["9router  (contributor)", "2025", "Connect Claude Code, Codex, Cursor, Cline & Copilot through one local router."],
+  ["AI Chatbot — Landing & Widget", "2025", "Marketing landing page and embeddable AI chat widget for a WordPress chatbot product."],
+  ["Social Comments Scraper", "2025", "Full-stack React app that harvests and structures social comments at scale — live at crawlcomments.duckdns.org."],
 ];
 
 const SKILLS = [

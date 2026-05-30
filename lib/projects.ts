@@ -9,9 +9,15 @@ export type Project = {
   language: string;
   tags: string[];
   featured?: boolean;
+  /**
+   * Authorship. "author" (default) = my own project; "contributor" = I
+   * contribute to an upstream project I don't own (shown honestly as such).
+   */
+  role?: "author" | "contributor";
   links: {
     github: string;
     npm?: string;
+    /** live demo / deployed site */
     demo?: string;
   };
 };
@@ -30,6 +36,7 @@ export const projects: Project[] = [
     language: "Python",
     tags: ["AI Gateway", "Proxy", "OAuth", "Account Pool", "Python"],
     featured: true,
+    role: "contributor",
     links: { github: gh("CLIProxyAPI") },
   },
   {
@@ -42,6 +49,7 @@ export const projects: Project[] = [
     language: "Python",
     tags: ["CLI", "Codex", "macOS", "Developer Tools"],
     featured: true,
+    role: "author",
     links: {
       github: gh("codex-cli-switcher"),
       npm: "https://www.npmjs.com/package/codex-cli-switcher",
@@ -57,6 +65,7 @@ export const projects: Project[] = [
     language: "Shell",
     tags: ["CLI", "Claude Code", "OAuth", "Cross-platform"],
     featured: true,
+    role: "author",
     links: {
       github: gh("claude-account-switcher"),
       npm: "https://www.npmjs.com/package/claude-cli-switcher",
@@ -70,19 +79,21 @@ export const projects: Project[] = [
     repo: "9router",
     language: "JavaScript",
     tags: ["Router", "AI Coding", "Local Proxy"],
+    role: "contributor",
     links: { github: gh("9router") },
   },
   {
-    slug: "ai-chatbot-plugin",
-    title: "AI Chatbot WordPress Plugin",
+    slug: "ai-chatbot-landing",
+    title: "AI Chatbot — Landing & Widget",
     tagline:
-      "Drop-in AI chat widget for WordPress sites, with a marketing landing page.",
-    repo: "plugin-chatbotAI",
-    language: "PHP",
-    tags: ["WordPress", "Chatbot", "PHP", "Landing"],
+      "Marketing landing page and embeddable AI chat widget for a WordPress chatbot product.",
+    repo: "landing-chatbot-ai",
+    language: "JavaScript",
+    tags: ["Chatbot", "Landing", "WordPress", "Marketing"],
+    role: "author",
     links: {
-      github: gh("plugin-chatbotAI"),
-      demo: "https://github.com/ntdung6868/ai-chat-bot-plugin-landing",
+      github: gh("landing-chatbot-ai"),
+      demo: "https://ai-chat-bot-plugin.vercel.app",
     },
   },
   {
@@ -93,7 +104,11 @@ export const projects: Project[] = [
     repo: "Web-Social-Comment-Scraper-Reactjs",
     language: "TypeScript",
     tags: ["Scraper", "React", "Automation", "Data"],
-    links: { github: gh("Web-Social-Comment-Scraper-Reactjs") },
+    role: "author",
+    links: {
+      github: gh("Web-Social-Comment-Scraper-Reactjs"),
+      demo: "https://crawlcomments.duckdns.org/",
+    },
   },
 ];
 
