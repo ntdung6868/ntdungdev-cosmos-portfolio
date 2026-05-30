@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   motion,
   useAnimationFrame,
@@ -48,6 +48,10 @@ export function Marquee() {
 
   const x = useMotionValue(0);
   const trackRef = useRef<HTMLDivElement>(null);
+  // Cached half-track width. Measured off the frame loop so the animation
+  // never forces a synchronous layout reflow (reading scrollWidth every frame
+  // was stuttering the whole page, including the custom cursor).
+  const halfRef = useRef(0);
 
   // Combine capabilities + curated tech, de-dupe case-insensitively while
   // preserving first-seen order. Pure/stable across SSR & CSR.
@@ -66,14 +70,26 @@ export function Marquee() {
     return out;
   }, []);
 
-  // Advance the track each frame; wrap on a single-copy width for a seamless
-  // loop. Disabled entirely when paused or reduced-motion is requested.
-  useAnimationFrame((_time, delta) => {
-    if (paused || prefersReducedMotion) return;
+  // Measure the track width once and on resize — never inside the frame loop.
+  useEffect(() => {
     const node = trackRef.current;
     if (!node) return;
-    // Track holds two identical copies, so one copy is half the scrollWidth.
-    const half = node.scrollWidth / 2;
+    const measure = () => {
+      // Track holds two identical copies, so one copy is half the scrollWidth.
+      halfRef.current = node.scrollWidth / 2;
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [items]);
+
+  // Advance the cached offset each frame; pure MotionValue write, zero reflow.
+  // Wrap on a single-copy width for a seamless loop. Disabled when paused or
+  // reduced-motion is requested.
+  useAnimationFrame((_time, delta) => {
+    if (paused || prefersReducedMotion) return;
+    const half = halfRef.current;
     if (half <= 0) return;
     let next = x.get() - (SPEED * delta) / 1000;
     if (next <= -half) next += half;
