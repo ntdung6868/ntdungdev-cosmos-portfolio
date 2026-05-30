@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +48,27 @@ export function MagneticButton({
   );
 
   if (href) {
+    // Internal app routes (e.g. /cv) → Next <Link> for a smooth client-side
+    // transition (no full document reload, so the deck/boot never re-mount).
+    // Static files (/assets/*), mailto, and external http(s) stay plain <a>.
+    const isInternal =
+      href.startsWith("/") && !href.startsWith("/assets");
+
+    if (isInternal) {
+      return (
+        <Link
+          ref={ref}
+          href={href}
+          onMouseMove={move}
+          onMouseLeave={reset}
+          className={styles}
+          data-cursor="pointer"
+        >
+          {inner}
+        </Link>
+      );
+    }
+
     return (
       <a
         ref={ref}

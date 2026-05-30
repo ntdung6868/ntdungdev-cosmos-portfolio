@@ -10,11 +10,19 @@ import { StatBadge } from "@/components/ui/StatBadge";
 export function ProjectCard({
   project,
   stats,
+  hasCaseStudy = false,
 }: {
   project: Project;
   stats?: ProjectStats;
+  /** true when a content/work/<slug>.md case study exists (server-computed) */
+  hasCaseStudy?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+
+  // Title destination: an internal case study if one exists, otherwise the
+  // best external target (live demo preferred, else GitHub). Never a dead
+  // /work/<slug> route — that was 404-ing for projects without a case study.
+  const externalHref = project.links.demo ?? project.links.github ?? null;
 
   function tilt(e: React.MouseEvent) {
     const el = ref.current;
@@ -48,13 +56,29 @@ export function ProjectCard({
           className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-cyan/[0.07] to-transparent transition-transform duration-700 group-hover:translate-x-full"
         />
         <div className="relative flex items-start justify-between gap-3">
-          <Link
-            href={`/work/${project.slug}`}
-            className="font-display text-xl font-bold text-ink group-hover:text-cyan"
-            data-cursor="pointer"
-          >
-            {project.title}
-          </Link>
+          {hasCaseStudy ? (
+            <Link
+              href={`/work/${project.slug}`}
+              className="font-display text-xl font-bold text-ink group-hover:text-cyan"
+              data-cursor="pointer"
+            >
+              {project.title}
+            </Link>
+          ) : externalHref ? (
+            <a
+              href={externalHref}
+              target="_blank"
+              rel="noreferrer"
+              className="font-display text-xl font-bold text-ink group-hover:text-cyan"
+              data-cursor="pointer"
+            >
+              {project.title}
+            </a>
+          ) : (
+            <span className="font-display text-xl font-bold text-ink">
+              {project.title}
+            </span>
+          )}
           {project.role === "contributor" ? (
             <span className="rounded-full border border-amber/30 bg-amber/10 px-2 py-0.5 font-mono text-[10px] uppercase text-amber">
               contributor

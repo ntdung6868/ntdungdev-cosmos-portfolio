@@ -53,10 +53,16 @@ export default async function WorkPage({
         <span className="text-cyan">case study</span>
         <span className="text-muted/40">/</span>
         <span className="tabular-nums">{entry.date.replace(/-/g, ".")}</span>
-        {project?.featured && (
-          <span className="rounded-full bg-magenta/15 px-2 py-0.5 text-[10px] text-magenta">
-            flagship
+        {project?.role === "contributor" ? (
+          <span className="rounded-full border border-amber/30 bg-amber/10 px-2 py-0.5 text-[10px] text-amber">
+            contributor
           </span>
+        ) : (
+          project?.featured && (
+            <span className="rounded-full bg-magenta/15 px-2 py-0.5 text-[10px] text-magenta">
+              flagship
+            </span>
+          )
         )}
       </div>
 
@@ -79,15 +85,17 @@ export default async function WorkPage({
         <Markdown>{entry.body}</Markdown>
         {project && (
           <div className="mt-10 flex flex-wrap gap-4 font-mono text-sm">
-            <a
-              href={project.links.github}
-              target="_blank"
-              rel="noreferrer"
-              className="text-cyan hover:underline"
-              data-cursor="pointer"
-            >
-              github →
-            </a>
+            {project.links.github && (
+              <a
+                href={project.links.github}
+                target="_blank"
+                rel="noreferrer"
+                className="text-cyan hover:underline"
+                data-cursor="pointer"
+              >
+                github →
+              </a>
+            )}
             {project.links.npm && (
               <a
                 href={project.links.npm}

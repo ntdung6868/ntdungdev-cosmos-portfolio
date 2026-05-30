@@ -34,12 +34,14 @@ export function About() {
             />
 
             <p className="mt-4 leading-relaxed text-ink/70">
-              My flagship is <span className="text-cyan">CLIProxyAPI</span>, a
-              local gateway unifying Gemini, Codex, Claude, and Qwen behind one
-              API, with CLIs like <span className="text-cyan">cxsw</span> and{" "}
-              <span className="text-cyan">csw</span> on npm. Around it I ship
-              client work: chatbot widgets, marketing sites, scrapers, and
-              automation pipelines — front end to infra.
+              On the tooling side I publish my own CLIs on npm —{" "}
+              <span className="text-cyan">cxsw</span> and{" "}
+              <span className="text-cyan">csw</span>, for switching AI coding
+              backends and accounts — and contribute to local AI gateways like{" "}
+              <span className="text-cyan">CLIProxyAPI</span> and{" "}
+              <span className="text-cyan">9router</span>. Around that I ship
+              client work end to end: chatbot widgets, marketing sites, scrapers,
+              and automation pipelines — front end down to the infra.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-2">

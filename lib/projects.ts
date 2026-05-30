@@ -2,7 +2,7 @@ export type Project = {
   slug: string;
   title: string;
   tagline: string;
-  /** GitHub repo name under github.com/ntdung6868 */
+  /** GitHub repo name under github.com/ntdung6868 (identity / stats key) */
   repo: string;
   /** npm package id, if published */
   npm?: string;
@@ -15,7 +15,8 @@ export type Project = {
    */
   role?: "author" | "contributor";
   links: {
-    github: string;
+    /** Public GitHub URL. Omitted for private repos (live demo only). */
+    github?: string;
     npm?: string;
     /** live demo / deployed site */
     demo?: string;
@@ -91,10 +92,8 @@ export const projects: Project[] = [
     language: "JavaScript",
     tags: ["Chatbot", "Landing", "WordPress", "Marketing"],
     role: "author",
-    links: {
-      github: gh("landing-chatbot-ai"),
-      demo: "https://ai-chat-bot-plugin.vercel.app",
-    },
+    // Private repo → live demo only, no GitHub link.
+    links: { demo: "https://chatbot.ntdungdev.id.vn/" },
   },
   {
     slug: "social-comments-scraper",
@@ -105,10 +104,8 @@ export const projects: Project[] = [
     language: "TypeScript",
     tags: ["Scraper", "React", "Automation", "Data"],
     role: "author",
-    links: {
-      github: gh("Web-Social-Comment-Scraper-Reactjs"),
-      demo: "https://crawlcomments.duckdns.org/",
-    },
+    // Private repo → live demo only, no GitHub link.
+    links: { demo: "https://crawlcomments.duckdns.org/" },
   },
 ];
 

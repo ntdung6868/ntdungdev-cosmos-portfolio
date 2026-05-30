@@ -186,3 +186,11 @@
   height: 0;
   display: none;
 }
+
+/* No-flash boot: once a tab session has booted, the inline head script sets
+   data-booted on <html> before first paint, and this rule hides the SSR boot
+   overlay before it can render. Plain top-level CSS so it is never purged and
+   applies pre-hydration. */
+html[data-booted="1"] #boot-screen {
+  display: none !important;
+}

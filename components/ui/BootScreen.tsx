@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useDeck } from "@/stores/useDeck";
 
@@ -12,36 +12,34 @@ const LINES = [
   "> deck online.",
 ];
 
-// Only play the full boot once per browser tab session. Plain page navigations
-// (e.g. opening /cv, or a cross-document nav from a ?fbclid link) reset the
-// in-memory store, which used to replay BOOT SEQUENCE every time. We remember
-// in sessionStorage so already-booted loads skip straight to the content.
+// Plays the boot sequence ONCE per browser-tab session. The no-flash gating
+// lives in two cheaper places that run before React does:
+//   1) an inline <head>/<body> script (app/layout.tsx) sets data-booted on
+//      <html> synchronously before first paint when the session flag is set;
+//   2) a plain CSS rule (#boot-screen) hides this overlay when data-booted=1.
+// So on reloads / navigations the overlay never paints (no empty-boot flash);
+// here we only need to (a) not animate when already booted, and (b) persist the
+// flag the first time we finish.
 const SESSION_KEY = "deck-booted";
-
-// useLayoutEffect on the client (decide before first paint → no flash),
-// useEffect on the server (where layout effects warn and do nothing).
-const useIsoLayout =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export function BootScreen() {
   const booted = useDeck((s) => s.booted);
   const markBooted = useDeck((s) => s.markBooted);
   const [shown, setShown] = useState(0);
   const [pct, setPct] = useState(0);
-  // true => skip animation entirely (already booted earlier this session)
-  const [skip, setSkip] = useState(false);
 
-  useIsoLayout(() => {
-    let alreadyBooted = false;
+  useEffect(() => {
+    let already = false;
     try {
-      alreadyBooted = sessionStorage.getItem(SESSION_KEY) === "1";
+      already =
+        sessionStorage.getItem(SESSION_KEY) === "1" ||
+        document.documentElement.getAttribute("data-booted") === "1";
     } catch {
-      // sessionStorage blocked (private mode / SSR) — just play the boot
+      // sessionStorage blocked — just play the boot once
     }
 
-    if (alreadyBooted) {
-      setSkip(true);
-      markBooted(); // runs in the layout phase → overlay never paints
+    if (already) {
+      markBooted(); // CSS already hid the overlay → no flash, no animation
       return;
     }
 
@@ -54,11 +52,13 @@ export function BootScreen() {
     const done = setTimeout(() => {
       try {
         sessionStorage.setItem(SESSION_KEY, "1");
+        document.documentElement.setAttribute("data-booted", "1");
       } catch {
         // ignore
       }
       markBooted();
     }, 2200);
+
     return () => {
       clearInterval(lineId);
       clearInterval(pctId);
@@ -66,22 +66,17 @@ export function BootScreen() {
     };
   }, [markBooted]);
 
-  // Already booted earlier this session → render nothing at all (decided in the
-  // layout effect before first paint, so there is no boot flash and no exit fade).
-  if (skip) return null;
-
   return (
     <AnimatePresence>
       {!booted && (
         <motion.div
+          id="boot-screen"
           exit={{ opacity: 0 }}
           transition={{ duration: 0.6 }}
           className="fixed inset-0 z-[100] grid place-items-center bg-bg grid-bg"
         >
           <div className="w-[min(90vw,520px)] panel p-6">
-            <div className="mb-4 font-mono text-xs text-muted">
-              BOOT SEQUENCE
-            </div>
+            <div className="mb-4 font-mono text-xs text-muted">BOOT SEQUENCE</div>
             <div className="space-y-1 font-mono text-sm text-term-green">
               {LINES.slice(0, shown).map((l) => (
                 <div key={l}>{l}</div>

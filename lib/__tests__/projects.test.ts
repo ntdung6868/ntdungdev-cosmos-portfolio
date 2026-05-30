@@ -12,10 +12,21 @@ describe("projects registry", () => {
   it("marks CLIProxyAPI as featured", () => {
     expect(getProject("cliproxyapi")?.featured).toBe(true);
   });
-  it("every project points at a real GitHub repo under ntdung6868", () => {
+  it("public projects link to a real GitHub repo under ntdung6868", () => {
     for (const p of projects) {
       expect(p.repo).toMatch(/^[\w.-]+$/);
-      expect(p.links.github).toBe(`https://github.com/ntdung6868/${p.repo}`);
+      if (p.links.github) {
+        expect(p.links.github).toBe(`https://github.com/ntdung6868/${p.repo}`);
+      }
+    }
+  });
+
+  it("private projects expose a live demo and no github link", () => {
+    for (const slug of ["ai-chatbot-landing", "social-comments-scraper"]) {
+      const p = getProject(slug);
+      expect(p).toBeTruthy();
+      expect(p?.links.github).toBeUndefined();
+      expect(p?.links.demo).toMatch(/^https:\/\//);
     }
   });
   it("npm-published projects carry an npm package id", () => {
