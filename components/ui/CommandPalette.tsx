@@ -455,7 +455,7 @@ export function CommandPalette() {
               id="command-palette-list"
               role="listbox"
               aria-label="Commands"
-              className="max-h-[52vh] overflow-y-auto overscroll-contain py-2"
+              className="no-scrollbar max-h-[52vh] overflow-y-auto overscroll-contain py-2"
             >
               {flat.length === 0 ? (
                 <div className="px-5 py-8 text-center font-mono text-xs tracking-wide text-muted">

@@ -2,7 +2,6 @@
 
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Line } from "@react-three/drei";
 import type { Group, Mesh } from "three";
 import { ModelNode } from "./ModelNode";
 import { ParticleFlow } from "./ParticleFlow";
@@ -56,13 +55,6 @@ export function RoutingGraph() {
 
       {NODES.map((n, i) => (
         <group key={n.label}>
-          <Line
-            points={[HUB, n.position]}
-            color={n.color}
-            lineWidth={1.2}
-            transparent
-            opacity={0.4}
-          />
           <ModelNode
             label={n.label}
             position={n.position}
@@ -75,6 +67,7 @@ export function RoutingGraph() {
             count={particleCount}
             color={n.color}
             speed={0.4 + i * 0.05}
+            seed={i * 1.3}
           />
         </group>
       ))}
