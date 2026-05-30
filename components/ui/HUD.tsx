@@ -72,6 +72,21 @@ export function HUD() {
   const openPalette = () =>
     window.dispatchEvent(new Event("open-command-palette"));
 
+  // On the home route, intercept nav clicks and smooth-scroll in place — no
+  // full document reload (which used to reset the deck and replay BOOT SEQUENCE,
+  // especially from a ?fbclid link where the query string differs). On a
+  // sub-route, let <Link> client-navigate to /#id and the browser scroll.
+  const onNavClick = (e: React.MouseEvent, id: string) => {
+    if (onArticle) return;
+    const el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (typeof history !== "undefined" && history.replaceState) {
+      history.replaceState(null, "", `/#${id}`);
+    }
+  };
+
   return (
     <motion.header
       initial={reduce ? false : { y: -24, opacity: 0 }}
@@ -104,8 +119,10 @@ export function HUD() {
             const active = !onArticle && activeId === id;
             return (
               <li key={id}>
-                <a
+                <Link
                   href={`/#${id}`}
+                  scroll={false}
+                  onClick={(e) => onNavClick(e, id)}
                   data-cursor="pointer"
                   aria-current={active ? "true" : undefined}
                   className={[
@@ -123,7 +140,7 @@ export function HUD() {
                       transition={{ duration: 0.4, ease: EASE }}
                     />
                   )}
-                </a>
+                </Link>
               </li>
             );
           })}

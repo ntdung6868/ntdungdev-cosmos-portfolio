@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useDeck } from "@/stores/useDeck";
 
@@ -12,26 +12,63 @@ const LINES = [
   "> deck online.",
 ];
 
+// Only play the full boot once per browser tab session. Plain page navigations
+// (e.g. opening /cv, or a cross-document nav from a ?fbclid link) reset the
+// in-memory store, which used to replay BOOT SEQUENCE every time. We remember
+// in sessionStorage so already-booted loads skip straight to the content.
+const SESSION_KEY = "deck-booted";
+
+// useLayoutEffect on the client (decide before first paint → no flash),
+// useEffect on the server (where layout effects warn and do nothing).
+const useIsoLayout =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export function BootScreen() {
   const booted = useDeck((s) => s.booted);
   const markBooted = useDeck((s) => s.markBooted);
   const [shown, setShown] = useState(0);
   const [pct, setPct] = useState(0);
+  // true => skip animation entirely (already booted earlier this session)
+  const [skip, setSkip] = useState(false);
 
-  useEffect(() => {
+  useIsoLayout(() => {
+    let alreadyBooted = false;
+    try {
+      alreadyBooted = sessionStorage.getItem(SESSION_KEY) === "1";
+    } catch {
+      // sessionStorage blocked (private mode / SSR) — just play the boot
+    }
+
+    if (alreadyBooted) {
+      setSkip(true);
+      markBooted(); // runs in the layout phase → overlay never paints
+      return;
+    }
+
     const lineId = setInterval(() => {
       setShown((n) => Math.min(LINES.length, n + 1));
     }, 360);
     const pctId = setInterval(() => {
       setPct((p) => Math.min(100, p + Math.random() * 11 + 4));
     }, 140);
-    const done = setTimeout(() => markBooted(), 2200);
+    const done = setTimeout(() => {
+      try {
+        sessionStorage.setItem(SESSION_KEY, "1");
+      } catch {
+        // ignore
+      }
+      markBooted();
+    }, 2200);
     return () => {
       clearInterval(lineId);
       clearInterval(pctId);
       clearTimeout(done);
     };
   }, [markBooted]);
+
+  // Already booted earlier this session → render nothing at all (decided in the
+  // layout effect before first paint, so there is no boot flash and no exit fade).
+  if (skip) return null;
 
   return (
     <AnimatePresence>

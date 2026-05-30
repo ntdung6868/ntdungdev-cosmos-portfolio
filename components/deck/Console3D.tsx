@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Float, RoundedBox, Html } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 import type { Group } from "three";
 
 const COMMANDS = [
@@ -41,15 +42,25 @@ function useTypewriter(lines: string[]) {
 export function Console3D() {
   const ref = useRef<Group>(null);
   const text = useTypewriter(COMMANDS);
+  const { size, viewport } = useThree();
+
+  // Decorative — on narrow viewports it would crowd the centered headline, so
+  // hide it there entirely.
+  if (size.width < 1024) return null;
+
+  // Pin to the lower-right and push it further out the wider the viewport is,
+  // so it never creeps over the headline regardless of aspect ratio. Clamped
+  // so it stays on-screen on ultrawide and clear of center on near-square.
+  const x = Math.min(4.2, Math.max(3.0, viewport.width * 0.3));
 
   return (
-    <Float speed={1.1} rotationIntensity={0.18} floatIntensity={0.45}>
+    <Float speed={1.1} rotationIntensity={0.18} floatIntensity={0.35}>
       {/* docked to the lower-right so it frames — not collides with — the headline */}
       <group
         ref={ref}
-        position={[1.9, -1.7, 1.3]}
-        rotation={[0.18, -0.32, 0]}
-        scale={0.82}
+        position={[x, -2.2, 1.0]}
+        rotation={[0.18, -0.34, 0]}
+        scale={0.7}
       >
         <RoundedBox args={[3.2, 1.85, 0.12]} radius={0.08} smoothness={4}>
           <meshStandardMaterial
