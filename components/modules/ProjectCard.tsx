@@ -110,15 +110,17 @@ export function ProjectCard({
         <div className="relative mt-5 border-t border-[var(--border)] pt-4">
           <StatBadge stats={stats} />
           <div className="mt-3 flex gap-4 font-mono text-xs">
-            <a
-              href={project.links.github}
-              target="_blank"
-              rel="noreferrer"
-              className="text-cyan hover:underline"
-              data-cursor="pointer"
-            >
-              github →
-            </a>
+            {project.links.github && (
+              <a
+                href={project.links.github}
+                target="_blank"
+                rel="noreferrer"
+                className="text-cyan hover:underline"
+                data-cursor="pointer"
+              >
+                github →
+              </a>
+            )}
             {project.links.npm && (
               <a
                 href={project.links.npm}
