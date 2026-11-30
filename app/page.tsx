@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { DeckMount } from "@/components/deck/DeckMount";
 import { ScrollProvider } from "@/components/layout/ScrollProvider";
 import { ScrollTracker } from "@/components/layout/ScrollTracker";
@@ -8,6 +9,10 @@ import { Work } from "@/components/modules/Work";
 import { Stack } from "@/components/modules/Stack";
 import { Logs } from "@/components/modules/Logs";
 import { Contact } from "@/components/modules/Contact";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function Page() {
   return (

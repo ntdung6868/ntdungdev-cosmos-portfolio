@@ -5,7 +5,7 @@ export const siteConfig = {
   handle: "ntdung6868",
   role: "Full-Stack · AI & Automation Engineer",
   tagline: "I build the tooling that routes AI.",
-  url: "https://ntdung.dev",
+  url: "https://www.ntdungdev.id.vn",
   email: "ntdungdev73@gmail.com",
   github: "https://github.com/ntdung6868",
   npm: "https://www.npmjs.com/~ntdung6868",
