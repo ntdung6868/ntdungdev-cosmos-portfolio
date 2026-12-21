@@ -1,0 +1,329 @@
+/* A short pass through a lit hatch covers the switch between scene scales. */
+#airlock,
+#roomDeck {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#airlock {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse closest-side,
+    color-mix(in srgb, var(--world) 56%, #f2faff) 0%,
+    color-mix(in srgb, var(--world) 40%, #142538) 32%,
+    #081422 72%,
+    #020710
+  );
+}
+#airlock i {
+  width: 72vmax;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2vmin solid #06121f;
+  outline: 2px solid var(--world);
+  background: repeating-conic-gradient(
+    from 6deg,
+    #0000 0deg 12deg,
+    #c8eeff90 12.1deg 12.3deg,
+    #0000 12.4deg 24deg
+  );
+  mask-image: radial-gradient(closest-side, #0000 40%, #000 100%);
+  box-shadow: inset 0 0 6vmin var(--world);
+}
+#cockpit.reading #pilotTools {
+  display: none;
+}
+#roomDeck {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 13px;
+  padding-bottom: max(var(--edge), env(safe-area-inset-bottom));
+  background: linear-gradient(0deg, #010610ce, transparent 22%);
+}
+.sight {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 3px #03111c;
+}
+.inSight .sight {
+  outline: 1px solid #fff9;
+  outline-offset: 5px;
+}
+.walkTips,
+.touchTips {
+  font:
+    400 11px/1.3 Mono,
+    monospace;
+  letter-spacing: 0.025em;
+  text-align: center;
+  color: #e4edff;
+  text-shadow: 0 1px 5px #040712;
+}
+.touchTips {
+  display: none;
+}
+.consoles,
+#walkReset {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid #d4eeff40;
+  background: #06101de6;
+  border-radius: 30px;
+  pointer-events: auto;
+}
+.consoles button {
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 24px;
+  font-weight: 530;
+  font-size: 14px;
+}
+.consoles [data-screen="0"] {
+  background: var(--world);
+  color: #061321;
+}
+.consoles button.target:not([data-screen="0"]) {
+  color: var(--world);
+  background: #ffffff15;
+}
+.consoles button:hover,
+#walkReset:hover {
+  color: #061321;
+  background: #f5faff;
+}
+#walkReset {
+  position: absolute;
+  right: var(--pad);
+  bottom: var(--edge);
+  width: 45px;
+  height: 45px;
+}
+#roomDeck svg {
+  width: 18px;
+  height: 18px;
+}
+#terminal {
+  --accent: var(--world);
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: min(90dvh, 890px);
+  width: min(740px, 94vw);
+  background: linear-gradient(145deg, #0e1e2e, #060e1b 56%);
+  border: 1px solid #dcf1ff47;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 16px 70px #0007;
+}
+#terminal[open] {
+  display: flex;
+  flex-direction: column;
+  animation: screenIn 0.32s var(--speed);
+}
+#terminal::backdrop {
+  background: #01060eab;
+  backdrop-filter: blur(4px);
+}
+body[data-quality]:not([data-quality="high"]) dialog::backdrop {
+  backdrop-filter: none;
+}
+.roomBar,
+.screenPages {
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(18px, 3vw, 32px);
+  flex-shrink: 0;
+}
+.roomBar {
+  justify-content: space-between;
+  min-height: 56px;
+  margin-top: 6px;
+  gap: 8px;
+}
+.roomBar span,
+#terminal #siteProject,
+#specContent dt {
+  font:
+    400 12px/1.52 Mono,
+    monospace;
+  color: var(--world);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+#closeSite {
+  width: 42px;
+  height: 42px;
+  margin-right: -6px;
+}
+#closeSite svg {
+  width: 24px;
+  height: 24px;
+}
+.screenPages {
+  gap: 28px;
+  border-bottom: 1px solid #b9dfff33;
+}
+.screenPages button {
+  font:
+    550 16px/1 Archivo,
+    sans-serif;
+  height: 45px;
+  color: #a7b8d0;
+  border-bottom: 2px solid transparent;
+}
+.screenPages button[aria-pressed="true"] {
+  color: #fff;
+  border-color: var(--world);
+}
+.screenPages button:hover {
+  color: var(--world);
+}
+.roomContent {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 3vw, 32px);
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+#terminal article {
+  max-width: 60ch;
+}
+#terminal article h2 {
+  font:
+    520 clamp(25px, 3vw, 38px)/1.08 Archivo,
+    sans-serif;
+  letter-spacing: -0.03em;
+  margin: 12px 0 18px;
+}
+#terminal article p,
+#specContent dd {
+  font:
+    400 17px/1.55 Archivo,
+    sans-serif;
+  color: #c1d2e7;
+  margin: 0 0 20px;
+}
+#terminal .action {
+  height: 44px;
+  color: var(--world);
+  font-weight: 550;
+}
+#terminal .action:hover {
+  color: #fff;
+}
+#specContent dt {
+  margin: 22px 0 5px;
+}
+@keyframes screenIn {
+  from {
+    transform: translateY(10px) scale(0.97);
+    opacity: 0;
+  }
+}
+@media (max-width: 750px), (pointer: coarse) {
+  #roomDeck {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    gap: 9px;
+  }
+  .consoles button {
+    padding: 0 clamp(10px, 3.3vw, 17px);
+    font-size: 13px;
+    gap: 6px;
+  }
+  #walkReset {
+    bottom: calc(100px + env(safe-area-inset-bottom));
+    width: 44px;
+    height: 44px;
+  }
+  #terminal {
+    max-height: 94dvh;
+    width: min(740px, 96vw);
+  }
+  .walkTips {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+}
+@media (pointer: coarse) {
+  #cockpit.reading.walking #stick {
+    display: flex;
+    z-index: 1;
+    bottom: calc(98px + env(safe-area-inset-bottom));
+  }
+  .walkTips,
+  .sight {
+    display: none;
+  }
+  .touchTips {
+    display: block;
+    letter-spacing: 0;
+    font-size: clamp(9px, 2.5vw, 11px);
+  }
+}
+@media (max-height: 520px) {
+  .touchTips,
+  .walkTips {
+    display: none;
+  }
+  #roomDeck {
+    padding-bottom: 10px;
+  }
+  #cockpit.reading.walking #stick,
+  #walkReset {
+    bottom: 12px;
+  }
+  .roomBar {
+    margin-top: 0;
+    min-height: 42px;
+  }
+  .screenPages button {
+    height: 36px;
+  }
+}
+@media (max-width: 370px) {
+  .consoles button {
+    padding: 0 11px;
+  }
+  .consoles button svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #terminal[open] {
+    animation: none;
+  }
+}
+
+.noWeb {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 20px;
+  text-align: center;
+  background: #060d19;
+  z-index: 50;
+  padding: 24px;
+}
+.noWeb a {
+  color: var(--accent);
+}
+.noWeb h2 {
+  font-size: clamp(30px, 4vw, 60px);
+}
+#status button {
+  min-height: 44px;
+  pointer-events: auto;
+}

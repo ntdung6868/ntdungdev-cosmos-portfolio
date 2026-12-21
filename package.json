@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "eclipse": "node scripts/build-eclipse.mjs",
+    "predev": "npm run eclipse",
     "dev": "next dev",
+    "prebuild": "npm run eclipse",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -34,6 +37,7 @@
     "@types/three": "0.184.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "esbuild": "0.27.7",
     "eslint": "^9.17.0",
     "eslint-config-next": "15.5.7",
     "jsdom": "^25.0.1",

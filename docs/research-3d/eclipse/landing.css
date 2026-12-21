@@ -1,0 +1,540 @@
+#mapHint,
+.location,
+#entryLabel,
+#adjacent span {
+  font:
+    400 clamp(10px, 0.77vw, 14px) Mono,
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+#mapHint {
+  margin-top: 1.85em;
+  color: #c7daec;
+}
+#worlds button {
+  min-width: 42px;
+  min-height: 42px;
+  isolation: isolate;
+}
+#worlds button span {
+  white-space: nowrap;
+  min-width: 18px;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+#worlds button:focus-visible span,
+#worlds button:hover span {
+  background: #060c18d9;
+  border-radius: 2px;
+  color: white;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+#worlds button:is(:focus-visible, :hover) span::after {
+  content: " / " attr(data-world);
+}
+#worlds button:hover {
+  z-index: 4;
+}
+#worlds button[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border: 1px solid #ffffff8c;
+  border-radius: 100%;
+  animation: pingMap 2.9s infinite;
+  pointer-events: none;
+}
+@keyframes pingMap {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.91);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(1.33);
+  }
+}
+#worlds button:hover:after {
+  display: none;
+}
+#worlds button:nth-child(3) span {
+  transform-origin: center;
+}
+body.travelling {
+  overflow: hidden;
+}
+body.travelling :is(header, main, #cue, #sequence, #worlds, #status) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.travelling #shade,
+body.travelling #stage:before,
+body.travelling #stage:after {
+  opacity: 0 !important;
+}
+body.travelling footer {
+  right: auto;
+  pointer-events: none;
+}
+body.travelling footer .transport {
+  pointer-events: auto;
+}
+body.travelling footer :is(#sequence, #cue) {
+  display: none;
+}
+body.travelling #viewport {
+  cursor: grab;
+  touch-action: none;
+}
+body.travelling #viewport:active {
+  cursor: grabbing;
+}
+#landscape {
+  outline: none;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  isolation: isolate;
+  --accent: var(--world);
+  --landed: 0;
+  --route: 0%;
+  --info: 0;
+  --enroute: 1;
+  color: white;
+}
+#landscape:before,
+#landscape:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+#landscape:before {
+  background: linear-gradient(
+    180deg,
+    #01041083 0%,
+    transparent 16%,
+    transparent 78%,
+    #01050dab 100%
+  );
+  opacity: 1;
+}
+#landscape:after {
+  background: linear-gradient(
+    90deg,
+    #01040ddd 0%,
+    #020610aa 22%,
+    #0104105e 36%,
+    transparent 60%
+  );
+  opacity: var(--info);
+}
+#landscape button {
+  pointer-events: auto;
+  outline-offset: 6px;
+}
+.landtop,
+.landbottom,
+#toMap,
+#adjacent,
+#skipFlight,
+.location,
+#entryLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.landtop,
+.landbottom {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  gap: 14px;
+  font-size: clamp(14px, 1.05vw, 18px);
+  font-weight: 500;
+}
+.landtop {
+  top: clamp(18px, 4svh, 56px);
+}
+#toMap,
+#adjacent,
+#skipFlight {
+  gap: 1em;
+  min-height: 44px;
+  text-shadow: 0 1px 7px #020712;
+}
+#toMap svg {
+  transform: rotate(180deg);
+  transition: transform 0.35s;
+}
+#toMap:hover svg {
+  transform: rotate(180deg) translateX(4px);
+}
+#landscape :is(#skill, #toMap, #adjacent) svg {
+  width: 1.26em;
+  height: 1.26em;
+}
+.location {
+  gap: 12px;
+  text-shadow: 0 1px 5px #020510;
+  color: #f5f7fa;
+}
+.location i {
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: var(--world);
+  box-shadow: 0 0 17px 2px var(--world);
+}
+#entryLabel {
+  position: absolute;
+  left: 50%;
+  bottom: 14svh;
+  gap: 18px;
+  transform: translateX(-50%);
+  opacity: var(--enroute);
+  text-shadow: 0 1px 6px #000;
+  white-space: nowrap;
+}
+#entryLabel i {
+  width: clamp(90px, 13vw, 225px);
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--world) var(--route),
+    #fff5 var(--route)
+  );
+}
+#landingInfo {
+  position: absolute;
+  left: calc(var(--pad) + 0.8vw);
+  top: 48%;
+  width: min(38vw, 735px);
+  opacity: var(--info);
+  transform: translateY(calc(-50% + var(--lift, 0px)));
+}
+#landingInfo .label {
+  color: #e7edf3;
+  text-shadow: 0 1px 7px #02040b;
+}
+#landingInfo h2 {
+  font-size: clamp(42px, min(5.64vw, 10.9svh), 130px);
+  font-weight: 690;
+  font-stretch: 102%;
+  letter-spacing: -0.061em;
+  line-height: 1;
+  margin: 0.32em 0 0.29em -0.045em;
+  text-wrap: balance;
+}
+#landingInfo h2[data-length="wide"] {
+  font-size: min(5.05vw, 10.6svh);
+}
+#landingInfo p.desc {
+  font-size: clamp(15px, 1.27vw, 25px);
+  max-width: min(30vw, 21em);
+  color: #e1e6ef;
+  text-shadow: 0 1px 6px #05060c99;
+}
+#landingInfo .actions {
+  flex-wrap: wrap;
+  gap: 1.5em 2em;
+  font-size: clamp(13px, 1.02vw, 19px);
+}
+#skill {
+  gap: 11px;
+  background: var(--world);
+  box-shadow:
+    inset 0 0 0 1px #ffffff59,
+    0 6px 32px #0003;
+}
+#skill:hover {
+  background: white;
+}
+#skill[aria-pressed="true"] {
+  color: white;
+  background: #0a142696;
+  box-shadow: inset 0 0 0 1px var(--world);
+  backdrop-filter: blur(14px);
+}
+#skill[aria-pressed="true"] svg {
+  color: var(--world);
+  fill: var(--world);
+  filter: drop-shadow(0 0 5px var(--world));
+}
+#skill:hover svg {
+  transform: scale(1.1);
+}
+#case {
+  gap: 0.48em;
+}
+#case svg {
+  width: 1.05em;
+}
+.landbottom {
+  left: auto;
+  bottom: clamp(18px, 4.7svh, 68px);
+  gap: 24px;
+}
+.landbottom .round {
+  width: 40px;
+  height: 40px;
+  justify-content: center;
+}
+#adjacent {
+  gap: 17px;
+}
+#landscape:not(.arrived) :is(#adjacent, #redo),
+#landscape.arrived :is(#pauseFlight, #skipFlight),
+#landscape.paused #entryPhase {
+  display: none;
+}
+#landscape.paused #entryLabel:before {
+  content: "Paused";
+}
+#landscape.arrived #landingInfo[inert] {
+  visibility: hidden;
+}
+#landscape.paused #pauseFlight svg {
+  fill: currentColor;
+  stroke: none;
+}
+.clean #landscape {
+  visibility: hidden;
+}
+.clean #landscape:before,
+.clean #landscape:after {
+  display: none;
+}
+@media (max-aspect-ratio: 11/10) {
+  #landscape:after {
+    background: linear-gradient(
+      180deg,
+      transparent 35%,
+      #0107151c 49%,
+      #000614ab 66%,
+      #010410ea 97%
+    );
+  }
+  #landingInfo {
+    top: auto;
+    bottom: calc(10svh + 20px);
+    left: var(--pad);
+    width: calc(100% - 2 * var(--pad));
+    transform: translateY(var(--lift, 0px));
+  }
+  #landingInfo h2,
+  #landingInfo h2[data-length="wide"] {
+    font-size: min(11.6vw, 6.45svh);
+    margin: 0.26em 0;
+  }
+  #landingInfo p.desc {
+    font-size: clamp(14px, 1.77svh, 20px);
+    line-height: 1.36;
+    max-width: min(100%, 34em);
+  }
+  #landingInfo .actions {
+    margin-top: min(2.6svh, 27px);
+    gap: 1.35em;
+  }
+  #mapHint {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 780px) {
+  #worlds button:hover span::after,
+  #worlds button:focus-visible span::after {
+    display: none;
+  }
+  .landtop {
+    top: 2.8svh;
+    font-size: 13px;
+  }
+  .landbottom {
+    bottom: max(2.7svh, env(safe-area-inset-bottom));
+    gap: 17px;
+  }
+  .landbottom .round {
+    width: 36px;
+    height: 36px;
+  }
+  #landingInfo .actions {
+    font-size: 13px;
+    gap: 10px 16px;
+  }
+  #landingInfo .primary {
+    padding: 0 14px;
+    gap: 7px;
+  }
+  .location {
+    gap: 6px;
+    letter-spacing: 0.075em;
+    font-size: 10px;
+  }
+  #toMap,
+  #adjacent,
+  #skipFlight {
+    gap: 9px;
+  }
+  #landingInfo .label {
+    letter-spacing: 0.08em;
+  }
+  #adjacent span {
+    letter-spacing: 0.05em;
+  }
+  #mapHint {
+    font-size: 10px;
+  }
+}
+@media (max-width: 370px) {
+  header .contact {
+    font-size: 12px;
+    gap: 6px;
+    padding: 0 11px;
+    white-space: nowrap;
+  }
+  header .logo {
+    gap: 6px;
+  }
+  #adjacent span {
+    letter-spacing: 0;
+    font-size: 9px;
+  }
+  #adjacent {
+    gap: 5px;
+  }
+  #landingInfo .actions {
+    font-size: 12px;
+    gap: 10px;
+  }
+  #landingInfo .primary {
+    padding: 0 12px;
+  }
+  #landingInfo .label {
+    font-size: 9px;
+  }
+  #mapHint {
+    display: none;
+  }
+  .landbottom {
+    gap: 10px;
+  }
+}
+@media (max-height: 636px) and (min-aspect-ratio: 11/10) {
+  #landingInfo h2,
+  #landingInfo h2[data-length="wide"] {
+    font-size: min(5.7vw, 10svh);
+  }
+  #landingInfo {
+    width: 48vw;
+    top: 50%;
+  }
+  #landingInfo p.desc {
+    font-size: 14px;
+    max-width: 35vw;
+  }
+  #landingInfo .actions {
+    font-size: 12px;
+    gap: 11px;
+  }
+  .landtop {
+    top: 2svh;
+  }
+  .landbottom {
+    bottom: 2svh;
+  }
+  #mapHint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #worlds button:after {
+    animation: none !important;
+  }
+}
+
+.panGuide {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(18px, 4.7svh, 68px);
+  transform: translateX(-50%);
+  font:
+    400 clamp(10px, 0.77vw, 14px) Mono,
+    monospace;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #e0e9f2;
+  text-shadow: 0 1px 6px #000;
+}
+.panGuide :is(span, button) {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  white-space: nowrap;
+  height: 44px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-shadow: inherit;
+}
+.panGuide svg {
+  width: 18px;
+  height: 18px;
+}
+.panGuide button:hover {
+  color: var(--world);
+}
+#landscape:not(.arrived) .panGuide,
+.panGuide [hidden] {
+  display: none;
+}
+@media (max-width: 900px) {
+  .panGuide {
+    bottom: auto;
+    left: 50%;
+    top: 11svh;
+    letter-spacing: 0.06em;
+    font-size: 10px;
+  }
+  .panGuide #moveGuide {
+    animation: panHint 4.6s both;
+  }
+  .panGuide #reframe {
+    height: 34px;
+    border-radius: 22px;
+    background: #06112291;
+    padding: 0 16px;
+  }
+  @keyframes panHint {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    12%,
+    77% {
+      opacity: 0.94;
+    }
+  }
+}
+@media (max-height: 650px) and (max-width: 900px) {
+  .panGuide {
+    top: 2.8svh;
+  }
+  .panGuide #moveGuide {
+    display: none;
+  }
+}
+@media (max-width: 450px) and (max-height: 650px) {
+  .panGuide {
+    top: 12svh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panGuide #moveGuide {
+    animation: none;
+  }
+}

@@ -1,0 +1,678 @@
+import { economy } from "./quality.js";
+import { expedition } from "./expedition.js";
+import { createScene } from "./vessel.js";
+import { panels } from "./panels.js";
+import { soundscape, createScore } from "./soundscape.js";
+import { MathUtils as math } from "three";
+const $ = (id) => document.getElementById(id),
+  $$ = (s) => [...document.querySelectorAll(s)];
+const { smoothstep: s, clamp, lerp } = math;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const query = new URLSearchParams(location.search),
+  movie = query.has("frame");
+const stops = [0, 0.455, 0.66, 1];
+const start = movie
+  ? clamp(+query.get("frame"), 0, 1)
+  : query.has("map") || query.has("planet")
+    ? 1
+    : 0;
+const state = {
+  p: start,
+  time: 0,
+  dt: 0.016,
+  motion: !reduce.matches || movie,
+  px: 0,
+  py: 0,
+  look: 0,
+  part: 0,
+  yaw: -0.71,
+  pitch: 0.4,
+  zoom: 13.6,
+  route: 1,
+  reroute: 1,
+  index: 0,
+};
+const audio = soundscape($("sound"));
+let renderer,
+  request = 0,
+  manual = false,
+  last = 0,
+  auto = null,
+  distance = 0,
+  goal = start,
+  priorY = 0,
+  velocity = 0,
+  orbit = false,
+  dirty = true,
+  failure = false;
+let mouseX = 0,
+  mouseY = 0,
+  yaw = state.yaw,
+  pitch = state.pitch,
+  zoom = state.zoom;
+const positions = new Map(),
+  ui = panels(state, go, halt, paint, (i, demo) => trip.visit(i, demo));
+const trip = expedition(state, ui, {
+  halt,
+  paint,
+  renderer: () => renderer,
+  audio,
+  place,
+});
+$("system").onclick = () => {
+  go(1);
+  if (auto) auto.duration = 1600;
+};
+let systemDrag = null;
+const intro = $("intro"),
+  circuit = $("circuit"),
+  galaxy = $("galaxy"),
+  stage = $("stage"),
+  canvas = $("viewport");
+const title = $$("h1 span"),
+  fade = $$(".fade"),
+  names = ["Orbit", "Signal", "Transit", "Gravity"];
+const areas = ["Relay 01", "Antenna", "Solar array", "Signal switch"];
+const keys = [
+  [-0.71, 0.4, 13.6],
+  [-0.3, 0.72, 5.45],
+  [-0.31, 1.05, 5.5],
+  [-0.25, 0.09, 2.7],
+];
+const isStill = () => !state.motion || failure;
+history.scrollRestoration = "manual";
+function paint() {
+  dirty = true;
+  if ((renderer || failure) && !request && !movie && !document.hidden)
+    request = requestAnimationFrame(tick);
+}
+function place(p) {
+  if (distance <= 0) return;
+  scrollTo(0, p * distance);
+  priorY = scrollY;
+}
+function layout() {
+  document.body.classList.toggle("static", movie || isStill());
+  distance =
+    movie || isStill()
+      ? 0
+      : document.documentElement.scrollHeight - innerHeight;
+  place(state.p);
+  renderer?.size();
+  paint();
+}
+function halt() {
+  auto = null;
+  goal = state.p;
+  velocity = 0;
+  manual = false;
+  place(goal);
+  paint();
+}
+function go(to) {
+  if (orbit) inspect(false);
+  if (isStill()) {
+    state.p = goal = to;
+    auto = null;
+    manual = false;
+    velocity = 0;
+    paint();
+    return;
+  }
+  goal = to;
+  auto = {
+    from: state.p,
+    to,
+    begin: performance.now(),
+    duration: Math.max(
+      800,
+      Math.abs(to - state.p) * (to < state.p ? 6800 : 13400),
+    ),
+  };
+  manual = false;
+  paint();
+}
+function toggle() {
+  if (auto) return halt();
+  if (isStill()) return go(jump(1));
+  if (state.p > 0.998) {
+    state.p = 0;
+    place(0);
+  }
+  go(1);
+}
+function section(el, alpha, delta) {
+  el.style.opacity = alpha;
+  el.style.transform =
+    "translateY(calc(" +
+    (innerWidth / innerHeight > 1.1 ? "-50%" : "0%") +
+    " + " +
+    delta +
+    "px))";
+  el.inert = alpha < 0.06;
+  el.style.pointerEvents = "none";
+}
+let lastState = "";
+function draw() {
+  const p = state.p;
+  const erased = s(p, 0.052, 0.183),
+    leave = s(p, 0.031, 0.122),
+    panel = s(p, 0.333, 0.408) * (1 - s(p, 0.506, 0.544)),
+    end = s(p, 0.849, 0.959);
+  intro.inert = p > 0.19;
+  intro.style.pointerEvents = "none";
+  for (const span of title)
+    span.style.maskImage =
+      erased === 0
+        ? "none"
+        : "linear-gradient(90deg,#000 " +
+          (97 - 104 * erased) +
+          "%, transparent " +
+          (103 - 104 * erased) +
+          "%)";
+  for (const el of fade) {
+    el.style.opacity = 1 - leave;
+    el.style.transform = "translateY(" + -18 * leave + "px)";
+    el.inert = leave > 0.68;
+  }
+  section(circuit, panel, (1 - panel) * 27);
+  section(galaxy, end, (1 - end) * 25);
+  $("worlds").inert = end < 0.3 || failure || !!state.journey;
+  $("worlds").style.opacity = end;
+  canvas.classList.toggle("spinning", end > 0.8 && !failure);
+  stage.style.setProperty("--shadow", Math.max(1 - erased, panel, end * 0.79));
+  stage.style.setProperty("--on-board", panel);
+  stage.style.setProperty(
+    "--in-flight",
+    s(p, 0.523, 0.56) * (1 - s(p, 0.84, 0.89)),
+  );
+  const chapter = p < 0.287 ? 0 : p < 0.569 ? 1 : p < 0.802 ? 2 : 3;
+  const isDone = p >= 0.998;
+  const status = [chapter, isDone, !!auto, isStill(), p > 0.509].join();
+  if (status !== lastState) {
+    $("play").className = auto
+      ? "round playing"
+      : isDone
+        ? "round done"
+        : "round";
+    $("play").setAttribute(
+      "aria-label",
+      auto ? "Pause journey" : isDone ? "Replay journey" : "Play journey",
+    );
+    $("chapterName").textContent = names[chapter];
+    $("number").textContent = "0" + (chapter + 1);
+    $("cue").querySelector("span").textContent = isDone
+      ? "Back to orbit"
+      : isStill()
+        ? "Next scene"
+        : chapter === 1
+          ? "Scroll into the core"
+          : chapter === 2
+            ? "Follow the signal"
+            : "Scroll to explore";
+    $("cue").classList.toggle("up", isDone);
+    $("cue").setAttribute(
+      "aria-label",
+      isDone ? "Back to orbit" : "Next scene",
+    );
+    $("routes").inert = p > 0.509;
+    lastState = status;
+  }
+  $("seek").value = Math.round(10000 * p);
+  stage.style.setProperty("--pos", p * 100 + "%");
+  if (failure) spacePoster();
+}
+const jump = (dir) =>
+  dir > 0
+    ? (stops.find((t) => t > state.p + 0.018) ?? 0)
+    : ([...stops].reverse().find((t) => t < state.p - 0.018) ?? 0);
+function tick(now) {
+  request = 0;
+  const dt = (state.dt = clamp((now - last) * 0.001, 0.001, 0.06));
+  last = now;
+  const before = state.p;
+  const follow = (rate) => (state.motion ? 1 - Math.exp(-dt * rate) : 1);
+  if (!document.hidden && state.motion && !state.journey?.paused)
+    state.time += dt;
+  if (auto) {
+    const f = clamp((now - auto.begin) / auto.duration, 0, 1);
+    const t = f - 0.085 * Math.sin(f * 2 * Math.PI);
+    state.p = lerp(auto.from, auto.to, t);
+    if (f >= 1) {
+      state.p = goal = auto.to;
+      auto = null;
+    }
+    place(state.p);
+  } else if (manual) {
+    // Critical damping keeps position and velocity continuous on direction changes.
+    const w = 16,
+      delta = state.p - goal,
+      impulse = velocity + w * delta,
+      decay = Math.exp(-dt * w);
+    velocity = (velocity - impulse * w * dt) * decay;
+    state.p = clamp(goal + (delta + impulse * dt) * decay, 0, 1);
+    if (Math.abs(goal - state.p) < 0.00008 && Math.abs(velocity) < 0.001) {
+      state.p = goal;
+      manual = false;
+      velocity = 0;
+    }
+  }
+  state.px = lerp(state.px, state.motion ? mouseX : 0, follow(4.4));
+  state.py = lerp(state.py, state.motion ? mouseY : 0, follow(4.4));
+  state.look = lerp(state.look, +orbit, follow(6.7));
+  if (Math.abs(state.look - Number(orbit)) < 0.001) state.look = Number(orbit);
+  state.yaw = lerp(state.yaw, yaw, follow(10));
+  state.pitch = lerp(state.pitch, pitch, follow(10));
+  state.zoom = lerp(state.zoom, zoom, follow(9));
+  state.reroute = clamp(state.reroute + dt * 1.45, 0, 1);
+  if (state.journey) trip.update(dt);
+  if (before !== state.p || (dirty && !state.journey?.pilot?.active)) {
+    draw();
+  }
+  dirty = false;
+  audio.tick(state.p, (state.p - before) / dt, state.journey);
+  if (!$("panel").open && !$("terminal").open) renderer?.render(state);
+  if (
+    ((state.motion && !state.journey?.paused) ||
+      state.journey?.pilot?.active) &&
+    !request &&
+    !document.hidden &&
+    !$("panel").open &&
+    !$("terminal").open &&
+    !failure
+  )
+    request = requestAnimationFrame(tick);
+}
+function setPart(i) {
+  state.part = i;
+  [yaw, pitch, zoom] = keys[i];
+  $("focusName").textContent = areas[i];
+  $$("#parts button").forEach((el, j) =>
+    el.setAttribute("aria-pressed", i === j),
+  );
+  paint();
+}
+for (let i = 1; i <= 3; i++) {
+  const btn = document.createElement("button");
+  btn.className = "pin";
+  btn.setAttribute("aria-label", areas[i]);
+  btn.title = areas[i];
+  btn.innerHTML = '<svg><use href="#plus"/></svg>';
+  btn.onclick = () => setPart(i);
+  $("targeting").appendChild(btn);
+}
+function inspect(on) {
+  orbit = on;
+  halt();
+  setPart(0);
+  document.body.classList.toggle("inspecting", on);
+  $("explorer").hidden = $("targeting").hidden = !on;
+  positions.clear();
+  if (on) {
+    $("out").focus({ preventScroll: true });
+    $("hint").textContent = matchMedia("(pointer:coarse)").matches
+      ? "Drag to orbit · Pinch to zoom"
+      : "Drag to orbit · Scroll to zoom";
+  } else $("inspect").focus({ preventScroll: true });
+}
+$("targeting").hidden = true;
+$("inspect").onclick = () => inspect(true);
+$("out").onclick = () => inspect(false);
+$$("[data-go]").forEach((el) => (el.onclick = () => go(+el.dataset.go)));
+$$("[data-part]").forEach(
+  (el) => (el.onclick = () => setPart(+el.dataset.part)),
+);
+$$("#routes button").forEach(
+  (el, j) =>
+    (el.onclick = () => {
+      halt();
+      state.route = j;
+      state.reroute = state.motion ? 0 : 1;
+      $("route").textContent = el.textContent;
+      $$("#routes button").forEach((b, k) =>
+        b.setAttribute("aria-pressed", k === j),
+      );
+      document.documentElement.style.setProperty(
+        "--accent",
+        ["#70dfff", "#ffab63", "#d1a1ff"][j],
+      );
+      audio.select(j);
+      if (state.p < 0.442) go(0.455);
+      paint();
+    }),
+);
+$("sound").addEventListener("click", () => {
+  $("sound").querySelector(".slabel span").textContent =
+    $("sound").getAttribute("aria-pressed") === "true" ? "on" : "off";
+});
+$("panel").addEventListener("close", paint);
+$("cue").onclick = () =>
+  go(isStill() ? jump(1) : state.p < 0.332 ? 0.455 : state.p > 0.975 ? 0 : 1);
+$("play").onclick = toggle;
+$("seek").oninput = (e) => {
+  auto = null;
+  manual = false;
+  velocity = 0;
+  const p = e.target.valueAsNumber / 10000;
+  goal = state.p = isStill()
+    ? stops.reduce((a, b) => (Math.abs(p - a) < Math.abs(p - b) ? a : b))
+    : p;
+  place(goal);
+  paint();
+};
+function clean() {
+  const on = document.body.classList.toggle("clean");
+  $("clean").setAttribute(
+    "aria-label",
+    on ? "Show interface" : "Hide interface",
+  );
+}
+$("clean").onclick = clean;
+window.addEventListener("keydown", (e) => {
+  if (
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey ||
+    $("panel").open ||
+    $("terminal").open
+  )
+    return;
+  if (state.journey) {
+    if (e.key.toLowerCase() === "h") clean();
+    else trip.key(e);
+    return;
+  }
+  if (orbit) {
+    if (e.key === "Escape") inspect(false);
+    if (e.key === "ArrowRight") yaw += 0.19;
+    if (e.key === "ArrowLeft") yaw -= 0.19;
+    if (e.key === "ArrowUp") pitch = Math.min(1.45, pitch + 0.13);
+    if (e.key === "ArrowDown") pitch = Math.max(-1.45, pitch - 0.13);
+    if (e.key === "+" || e.key === "=") zoom = Math.max(1.9, zoom * 0.88);
+    if (e.key === "-") zoom = Math.min(29, zoom * 1.15);
+    paint();
+    return;
+  }
+  if (e.key.toLowerCase() === "h") clean();
+  if (e.key === "Escape" && document.body.classList.contains("clean")) clean();
+  if (e.code === "Space" && !e.target.matches("button,a,input")) {
+    e.preventDefault();
+    toggle();
+  }
+  if (
+    !e.target.matches("input") &&
+    (e.key === "ArrowRight" || e.key === "ArrowLeft")
+  ) {
+    e.preventDefault();
+    const dir = e.key === "ArrowRight" ? 1 : -1;
+    if (state.p > 0.94) ui.select(state.index + dir);
+    else go(jump(dir));
+  }
+});
+window.addEventListener(
+  "wheel",
+  (e) => {
+    if ($("panel").open) return;
+    if (orbit) {
+      e.preventDefault();
+      zoom = clamp(zoom * Math.exp(e.deltaY * 0.0018), 1.85, 29);
+      paint();
+    } else if (auto) halt();
+  },
+  { passive: false },
+);
+window.addEventListener(
+  "touchmove",
+  () => {
+    if (auto) halt();
+  },
+  { passive: true },
+);
+window.addEventListener(
+  "scroll",
+  () => {
+    if (
+      !distance ||
+      scrollY === priorY ||
+      orbit ||
+      state.journey ||
+      $("panel").open
+    )
+      return;
+    priorY = scrollY;
+    auto = null;
+    goal = clamp(scrollY / distance, 0, 1);
+    manual = true;
+    paint();
+  },
+  { passive: true },
+);
+window.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "touch") {
+    mouseX = e.clientX / innerWidth - 0.5;
+    mouseY = e.clientY / innerHeight - 0.5;
+  }
+});
+canvas.addEventListener("pointerdown", (e) => {
+  if (state.journey) return;
+  if (!orbit && state.p > 0.94) {
+    canvas.setPointerCapture(e.pointerId);
+    systemDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    return;
+  }
+  if (!orbit) return;
+  canvas.setPointerCapture(e.pointerId);
+  positions.set(e.pointerId, [e.clientX, e.clientY]);
+});
+canvas.addEventListener("pointermove", (e) => {
+  const prior = positions.get(e.pointerId);
+  if (!prior || !orbit) return;
+  const old = [...positions.values()];
+  positions.set(e.pointerId, [e.clientX, e.clientY]);
+  if (positions.size === 2) {
+    const dist = ([a, b]) => Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]));
+    zoom = clamp((zoom * dist(old)) / dist([...positions.values()]), 1.85, 29);
+  } else {
+    yaw -= (e.clientX - prior[0]) * 0.009;
+    pitch = clamp(pitch + (e.clientY - prior[1]) * 0.008, -1.48, 1.48);
+  }
+  paint();
+});
+canvas.addEventListener("pointerup", (e) => {
+  if (systemDrag?.id !== e.pointerId) return;
+  const dx = e.clientX - systemDrag.x,
+    dy = e.clientY - systemDrag.y;
+  if (Math.abs(dx) > Math.max(35, Math.abs(dy)))
+    ui.select(state.index + (dx < 0 ? 1 : -1));
+});
+canvas.addEventListener("lostpointercapture", (e) => {
+  positions.delete(e.pointerId);
+  if (e.pointerId === systemDrag?.id) systemDrag = null;
+});
+window.addEventListener("resize", layout);
+reduce.addEventListener("change", (e) => {
+  state.motion = !e.matches;
+  halt();
+  if (!state.motion)
+    state.p = stops.reduce((a, b) =>
+      Math.abs(state.p - a) < Math.abs(state.p - b) ? a : b,
+    );
+  layout();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    cancelAnimationFrame(request);
+    request = 0;
+    halt();
+  } else paint();
+});
+canvas.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  fallback();
+});
+canvas.addEventListener("webglcontextrestored", () => location.reload());
+function spacePoster() {
+  const mobile = innerWidth / innerHeight <= 1.1 ? "portrait-" : "";
+  $("space").style.backgroundImage =
+    'url("' +
+    mobile +
+    (state.p < 0.33
+      ? "orbit"
+      : state.p < 0.59
+        ? "signal"
+        : state.p < 0.72
+          ? "transit"
+          : "gravity") +
+    '.jpg")';
+}
+function fallback() {
+  if (state.journey) trip.reset();
+  failure = true;
+  renderer = null;
+  canvas.hidden = true;
+  auto = null;
+  if (orbit) inspect(false);
+  $("details").firstChild.textContent = "View project ";
+  $("mapHint").hidden = true;
+  $("inspect").hidden = true;
+  $("routes").hidden = true;
+  document.querySelector(".code").hidden = true;
+  state.p = query.has("planet") || query.has("map") ? 1 : 0;
+  layout();
+  draw();
+  const watch = document.createElement("button");
+  watch.dataset.panel = "work";
+  watch.textContent = "Still view · Explore projects";
+  $("status").replaceChildren(watch);
+  document.body.dataset.ready = "stills";
+  if (query.has("planet")) {
+    ui.select(clamp(Math.floor(+query.get("planet") || 1), 1, 6) - 1);
+    ui.show("detail", state.index);
+  }
+}
+async function boot() {
+  layout();
+  ui.select(0);
+  await document.fonts.ready;
+  renderer = await createScene(start, paint, fallback);
+  // A deliberate hover or keyboard focus is a useful head start on desktop.
+  let intent;
+  if (!movie && !economy)
+    $$("#worlds button").forEach((button, id) => {
+      const warm = () => {
+        clearTimeout(intent);
+        intent = setTimeout(() => {
+          if (state.p > 0.935 && !state.journey && !document.hidden) {
+            renderer?.prepare(id);
+            paint();
+          }
+        }, 130);
+      };
+      button.addEventListener("pointerenter", warm);
+      button.addEventListener("focus", warm);
+      button.addEventListener("pointerleave", () => clearTimeout(intent));
+      button.addEventListener("blur", () => clearTimeout(intent));
+    });
+  $("status").textContent = "";
+  draw();
+  if (!movie && state.motion && state.p === 0) {
+    const opts = {
+      duration: 940,
+      easing: "cubic-bezier(.2,.8,.1,1)",
+      fill: "backwards",
+    };
+    title.forEach((line, i) =>
+      line.animate(
+        [
+          { opacity: 0, transform: "translateY(24px)", filter: "blur(9px)" },
+          { opacity: 1, transform: "none", filter: "none" },
+        ],
+        { ...opts, delay: 85 * i },
+      ),
+    );
+    $("space").animate([{ opacity: 0.1 }, { opacity: 1 }], opts);
+  }
+  if (!movie && query.has("planet")) {
+    trip.visit(clamp(Math.floor(+query.get("planet") || 1), 1, 6) - 1);
+    if (query.has("room"))
+      state.journey.entry = {
+        site: clamp(Math.floor(+query.get("room") || 1), 1, 3) - 1,
+        demo: query.has("demo"),
+      };
+    if (query.has("fly") || query.has("room")) {
+      state.journey.value = 1;
+      trip.update(0);
+    }
+  }
+  if (movie) {
+    window.previewLanding = (i, t, time = 13.4 + t * 5.85, action = 0) => {
+      if (state.journey?.id !== i) {
+        if (state.journey) trip.reset();
+        state.p = 1;
+        ui.select(i);
+        draw();
+        renderer.render(state);
+        trip.visit(i);
+      }
+      const j = state.journey;
+      j.value = t;
+      j.on = action > 0;
+      j.action = action;
+      state.dt = 0;
+      state.time = time;
+      trip.update(0);
+      draw();
+      renderer.render(state);
+    };
+    window.offlineMix = async (frames = null, fps = 30) => {
+      const duration = frames ? frames.length / fps : 16;
+      const ctx = new OfflineAudioContext(
+        2,
+        Math.round(48000 * duration),
+        48000,
+      );
+      const score = createScore(ctx);
+      score.master.setValueAtTime(0, 0);
+      score.master.linearRampToValueAtTime(0.83, 0.8);
+      score.master.setTargetAtTime(0, duration - 1.3, 0.27);
+      if (frames)
+        frames.forEach((j, i) => {
+          score.move(1, 0, true, i / fps, j);
+          if (j.action > 0 && !frames[i - 1]?.action) score.chime(2, i / fps);
+        });
+      else
+        for (let i = 0; i <= 804; i++)
+          score.move(i / 804, 1 / 13.4, true, 1 + i / 60);
+      const buffer = await ctx.startRendering();
+      const a = buffer.getChannelData(0),
+        b = buffer.getChannelData(1);
+      const bytes = new Uint8Array(a.length * 4),
+        pcm = new DataView(bytes.buffer);
+      for (let i = 0; i < a.length; i++) {
+        pcm.setInt16(4 * i, 32767 * clamp(a[i], -1, 1), true);
+        pcm.setInt16(4 * i + 2, 32767 * clamp(b[i], -1, 1), true);
+      }
+      let parts = [];
+      for (let k = 0; k < bytes.length; k += 16384)
+        parts.push(String.fromCharCode(...bytes.subarray(k, k + 16384)));
+      return btoa(parts.join(""));
+    };
+    window.previewFrame = (p) => {
+      if (state.journey) trip.reset();
+      state.p = p;
+      state.time = p * 13.4;
+      state.dt = 1;
+      draw();
+      renderer.render(state);
+    };
+    window.previewFrame(start);
+  } else {
+    renderer.render(state);
+    paint();
+  }
+  document.body.dataset.ready = "true";
+}
+boot().catch((e) => {
+  console.error(e);
+  fallback();
+});
