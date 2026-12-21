@@ -1,4 +1,5 @@
-import { economy } from "./quality.js";
+import { approach } from "./approach.js";
+import { economy, nextSlice, noteInput } from "./quality.js";
 import { panels } from "./panels.js";
 import { soundscape, createScore } from "./soundscape.js";
 
@@ -35,6 +36,7 @@ const state = {
   reroute: 1,
   index: 0,
 };
+const preview = approach($("approach"));
 const audio = soundscape($("sound"));
 let renderer,
   request = 0,
@@ -100,7 +102,10 @@ function layout() {
     movie || isStill()
       ? 0
       : document.documentElement.scrollHeight - innerHeight;
-  place(state.p);
+  // Mobile browser chrome can resize the viewport in the middle of a
+  // fling. Keep the native destination, not the lagging animated position.
+  place(manual ? goal : state.p);
+  preview.size();
   renderer?.size();
   paint();
 }
@@ -225,7 +230,7 @@ function draw() {
   }
   $("seek").value = Math.round(10000 * p);
   stage.style.setProperty("--pos", p * 100 + "%");
-  if (!renderer) spacePoster();
+  if (!renderer && !movie) spacePoster();
 }
 const jump = (dir) =>
   dir > 0
@@ -233,11 +238,15 @@ const jump = (dir) =>
     : ([...stops].reverse().find((t) => t < state.p - 0.018) ?? 0);
 function tick(now) {
   request = 0;
-  const dt = (state.dt = clamp((now - last) * 0.001, 0.001, 0.06));
+  const dt = (state.dt = clamp(
+    (now - last) * 0.001,
+    0.001,
+    manual ? 0.034 : 0.06,
+  ));
   last = now;
   const before = state.p;
   const follow = (rate) => (state.motion ? 1 - Math.exp(-dt * rate) : 1);
-  if (!document.hidden && state.motion && !state.journey?.paused)
+  if (renderer && !document.hidden && state.motion && !state.journey?.paused)
     state.time += dt;
   if (auto) {
     // Never jump past a section if the GPU was occupied uploading assets.
@@ -310,6 +319,8 @@ for (let i = 1; i <= 3; i++) {
 }
 function inspect(on) {
   orbit = on;
+  if (on) window.addEventListener("wheel", orbitWheel, { passive: false });
+  else window.removeEventListener("wheel", orbitWheel);
   halt();
   setPart(0);
   document.body.classList.toggle("inspecting", on);
@@ -423,21 +434,25 @@ window.addEventListener("keydown", (e) => {
     else go(jump(dir));
   }
 });
+function orbitWheel(e) {
+  if ($("panel").open) return;
+  e.preventDefault();
+  zoom = clamp(zoom * Math.exp(e.deltaY * 0.0018), 1.85, 29);
+  paint();
+}
 window.addEventListener(
   "wheel",
-  (e) => {
+  () => {
     if ($("panel").open) return;
-    if (orbit) {
-      e.preventDefault();
-      zoom = clamp(zoom * Math.exp(e.deltaY * 0.0018), 1.85, 29);
-      paint();
-    } else if (auto) halt();
+    noteInput();
+    if (auto) halt();
   },
-  { passive: false },
+  { passive: true },
 );
 window.addEventListener(
   "touchmove",
   () => {
+    noteInput();
     if (auto) halt();
   },
   { passive: true },
@@ -453,6 +468,7 @@ window.addEventListener(
       $("panel").open
     )
       return;
+    noteInput();
     priorY = scrollY;
     auto = null;
     goal = clamp(scrollY / distance, 0, 1);
@@ -526,10 +542,12 @@ canvas.addEventListener("webglcontextlost", (e) => {
 });
 canvas.addEventListener("webglcontextrestored", () => location.reload());
 function spacePoster() {
+  if (failure) preview.hide();
+  else preview.draw(state);
   const scene =
-    state.p < 0.33
+    state.p < (failure ? 0.33 : 0.51)
       ? "orbit"
-      : state.p < 0.59
+      : failure && state.p < 0.59
         ? "signal"
         : state.p < 0.72
           ? "transit"
@@ -537,13 +555,26 @@ function spacePoster() {
   if (document.documentElement.dataset.preview !== scene)
     document.documentElement.dataset.preview = scene;
 }
+let blending = false;
+function finishBlend() {
+  blending = false;
+  preview.hide();
+}
+canvas.addEventListener("transitionend", (e) => {
+  if (e.propertyName === "opacity" && canvas.classList.contains("present"))
+    finishBlend();
+});
 function present() {
   if (!renderer) return;
   // A cold return from a direct map URL may still need the orbit assets.
   const drawn = renderer.render(state) !== false;
-  if (!drawn) spacePoster();
-  if (canvas.classList.contains("present") !== drawn)
+  if (canvas.classList.contains("present") !== drawn) {
     canvas.classList.toggle("present", drawn);
+    blending = drawn && !isStill();
+    if (drawn && !blending) finishBlend();
+  }
+  if (blending && isStill()) finishBlend();
+  if (!drawn || blending) spacePoster();
 }
 function fallback() {
   if (state.journey) trip.reset();
@@ -588,6 +619,20 @@ async function boot() {
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
     );
+  // Fetch and parse in the background. Schedule module evaluation after
+  // input, even if the download completes halfway through a mobile swipe.
+  if (!movie && typeof ENGINE_URL !== "undefined") {
+    const preload = document.createElement("link");
+    if (preload.relList.supports?.("modulepreload")) {
+      preload.rel = "modulepreload";
+      preload.href = ENGINE_URL;
+      await new Promise((resolve) => {
+        preload.onload = preload.onerror = resolve;
+        document.head.append(preload);
+      });
+    }
+    await nextSlice();
+  }
   const { createScene, expedition } = await import("./engine.js");
   trip = expedition(state, ui, {
     halt,
@@ -596,8 +641,11 @@ async function boot() {
     audio,
     place,
   });
-  renderer = await createScene(state.p, paint, fallback);
+  await nextSlice();
+  const scene = await createScene(state.p, paint, fallback, nextSlice);
+  await nextSlice();
   if (failure) return;
+  renderer = scene;
   // A deliberate hover or keyboard focus is a useful head start on desktop.
   let intent;
   if (!movie && !economy)

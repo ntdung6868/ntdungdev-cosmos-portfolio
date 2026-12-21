@@ -131,47 +131,77 @@ svg[hidden],
   z-index: -3;
   background: #03060d 50% 50% / cover;
 }
-/* The opening still shares the stage, gradient and text with the live scene.
-   Only the canvas fades in. Buttons and text never disappear during startup. */
-#space {
-  background-position: 70.7% 44.9%;
+/* Keep the projected satellite under the canvas during the dissolve. The
+   low resolution textures are embedded by the production HTML builder. */
+#approach,
+#mapPreview,
+#fibre,
+.limb,
+.relay-face {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#approach {
+  overflow: hidden;
+  background: #03060d;
+}
+.limb {
+  transform-origin: 70% 50%;
+  mask-image: linear-gradient(transparent, black 13%);
+  background:
+    url(limb.webp) center / 100% 100%,
+    url(limb-tiny.webp) center / 100% 100%;
+}
+.relay-face {
+  transform-origin: 0 0;
+  background-image: url(relay-lite-tiny.webp);
+  background-repeat: no-repeat;
+  will-change: transform;
+}
+#approach.detailed .relay-face {
+  background-image: var(--atlas);
+}
+[data-preview="orbit"] body[data-ready="stills"] #space {
   background-image: url(orbit-start.webp);
 }
-@media (max-aspect-ratio: 33/20) {
+#mapPreview,
+[data-preview="gravity"]
+  body:is(:not([data-ui]), [data-ready="stills"])
   #space {
-    background-image: url(desktop-orbit-start.webp);
-  }
-}
-[data-preview="gravity"] #space {
-  background-image: url(gravity-start.webp);
+  background: #03060d url(gravity-start.webp) center / cover;
+  transform-origin: 70% 50%;
 }
 [data-preview="signal"] #space {
   background-image: url(signal.jpg);
 }
-[data-preview="transit"] #space {
-  background-image: url(transit.jpg);
+#fibre,
+[data-preview="transit"] body[data-ready="stills"] #space {
+  background: #03060d url(fibre.webp) center / cover;
 }
 @media (max-aspect-ratio: 11/10) {
-  #space {
-    background-position: 59% 65%;
-    background-image: url(tablet-orbit-start.webp);
+  .limb {
+    background-image: url(portrait-limb.webp), url(portrait-limb-tiny.webp);
   }
-  [data-preview="gravity"] #space {
-    background-image: url(portrait-gravity-start.webp);
+  [data-preview="orbit"] body[data-ready="stills"] #space {
+    background-image: url(portrait-orbit-start.webp);
+  }
+  #mapPreview,
+  [data-preview="gravity"]
+    body:is(:not([data-ui]), [data-ready="stills"])
+    #space {
+    background: #03060d url(portrait-gravity-start.webp) center / cover;
   }
   [data-preview="signal"] #space {
     background-image: url(portrait-signal.jpg);
   }
-  [data-preview="transit"] #space {
-    background-image: url(portrait-transit.jpg);
-  }
-}
-@media (max-aspect-ratio: 3/5) {
-  #space {
-    background-image: url(portrait-orbit-start.webp);
+  #fibre,
+  [data-preview="transit"] body[data-ready="stills"] #space {
+    background-image: url(portrait-fibre.webp);
   }
 }
 #viewport {
+  z-index: 1;
   display: block;
   opacity: 0;
 }

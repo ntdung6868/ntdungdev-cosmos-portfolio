@@ -10,8 +10,26 @@ const limited =
   (matchMedia("(pointer: coarse)").matches && innerWidth <= 850);
 export const economy =
   !movie && (manual === "eco" || (manual !== "high" && limited));
+// Leave the input frame to the lightweight camera. Wait for a short gap
+// before each upload, with a deadline so a long swipe cannot starve WebGL.
+let inputAt = -Infinity;
+export function noteInput() {
+  inputAt = performance.now();
+}
+export function nextSlice() {
+  if (movie) return Promise.resolve();
+  const end = performance.now() + (economy ? 420 : 250);
+  return new Promise((resolve) => {
+    function resume(now) {
+      if (now < end && now - inputAt < (economy ? 145 : 90))
+        requestAnimationFrame(resume);
+      else resolve();
+    }
+    requestAnimationFrame(resume);
+  });
+}
 export function budget(resize) {
-  const ceiling = movie ? 2550000 : economy ? 690000 : 1760000;
+  const ceiling = movie ? 2550000 : economy ? 460000 : 1760000;
   let cap = ceiling,
     elapsed = 0,
     slow = 0,
@@ -20,7 +38,7 @@ export function budget(resize) {
   function factor(w, h) {
     let density = Math.min(
       devicePixelRatio,
-      economy ? 1.2 : 1.75,
+      economy ? 1.05 : 1.75,
       Math.sqrt(cap / (w * h)),
     );
     document.body.dataset.quality =
@@ -38,9 +56,9 @@ export function budget(resize) {
     samples++;
     if (dt > 0.026) slow++;
     if (elapsed < 1.75) return;
-    if (slow > samples * 0.39 && cap > 340000) {
+    if (slow > samples * 0.39 && cap > 235000) {
       cap = Math.max(
-        340000,
+        235000,
         Math.min(cap, innerWidth * innerHeight * devicePixelRatio ** 2) * 0.69,
       );
       resize();
@@ -71,7 +89,7 @@ export function releaseScene(scene) {
     set.forEach((item) => item.dispose());
   scene.clear();
 }
-export async function loadOrbitAssets(loader, makeSky, noise) {
+export async function loadOrbitAssets(loader, makeSky, noise, nextSlice) {
   if (location.protocol === "file:") {
     if (!window.relayData)
       await new Promise((resolve, reject) => {
@@ -86,15 +104,15 @@ export async function loadOrbitAssets(loader, makeSky, noise) {
     return Promise.all([
       loader.parseAsync(bytes.buffer, ""),
       makeSky(data, noise, economy),
-      data.track,
     ]);
   }
   return Promise.all([
-    loader.loadAsync("./relay.glb"),
-    makeSky(null, noise, economy),
-    fetch("./track.json").then((r) => {
-      if (!r.ok) throw Error("Missing camera path");
-      return r.json();
+    fetch("./relay.glb").then(async (response) => {
+      if (!response.ok) throw Error("Missing satellite");
+      const bytes = await response.arrayBuffer();
+      await nextSlice();
+      return loader.parseAsync(bytes, "./");
     }),
+    makeSky(null, noise, economy),
   ]);
 }

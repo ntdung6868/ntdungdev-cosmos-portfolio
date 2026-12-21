@@ -25,31 +25,25 @@
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#030710" />
     <script>
-      // Select exactly one matching frame before any 3D code is downloaded.
+      // Preload a single shared satellite atlas and the matching horizon.
       (() => {
         const params = new URLSearchParams(location.search);
-        const scene =
-          params.has("planet") || params.has("map") ? "gravity" : "orbit";
-        document.documentElement.dataset.preview = scene;
-        const preload = document.createElement("link");
-        preload.rel = "preload";
-        preload.as = "image";
-        preload.fetchPriority = "high";
+        const map = params.has("planet") || params.has("map");
+        document.documentElement.dataset.preview = map ? "gravity" : "orbit";
         const compact = matchMedia("(max-aspect-ratio: 11/10)").matches;
-        const prefix =
-          scene === "gravity"
-            ? compact
-              ? "portrait-"
-              : ""
-            : compact
-              ? matchMedia("(max-aspect-ratio: 3/5)").matches
-                ? "portrait-"
-                : "tablet-"
-              : matchMedia("(max-aspect-ratio: 33/20)").matches
-                ? "desktop-"
-                : "";
-        preload.href = prefix + scene + "-start.webp";
-        document.head.append(preload);
+        const prefix = compact ? "portrait-" : "";
+        const atlas = compact ? "relay-eco.webp" : "relay-lite.webp";
+        const assets = map
+          ? [prefix + "gravity-start.webp"]
+          : [atlas, prefix + "limb.webp"];
+        for (const src of assets) {
+          const preload = document.createElement("link");
+          preload.rel = "preload";
+          preload.as = "image";
+          preload.fetchPriority = "high";
+          preload.href = src;
+          document.head.append(preload);
+        }
         history.scrollRestoration = "manual";
       })();
     </script>
@@ -83,6 +77,11 @@
     </svg>
     <div id="stage">
       <div id="space">
+        <div id="mapPreview" aria-hidden="true" hidden></div>
+        <div id="fibre" aria-hidden="true" hidden></div>
+        <div id="approach" aria-hidden="true" hidden>
+          <div class="limb"></div>
+        </div>
         <canvas
           id="viewport"
           aria-label="Interactive orbital satellite and project universe"

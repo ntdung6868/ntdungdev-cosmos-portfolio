@@ -1,3 +1,4 @@
+import { orbitPose } from "./camera-path.js";
 import { economy, budget, releaseScene, loadOrbitAssets } from "./quality.js";
 import { slipstream } from "./slipstream.js";
 import { industrial } from "./terrain-industrial.js";
@@ -20,20 +21,25 @@ const { smoothstep: s, clamp, lerp } = T.MathUtils,
   port = { value: 0 },
   spark = { value: new T.Color(1, 0.53, 0.21) };
 const movie = new URLSearchParams(location.search).has("frame");
-const noise = new Uint8Array(512 * 512 * 4);
-let seed = 42;
-for (let i = 0; i < noise.length; i++) {
-  seed = (Math.imul(1664525, seed) + 1013904223) | 0;
-  noise[i] = seed >>> 24;
-}
-const grain = new T.DataTexture(noise, 512, 512, T.RGBAFormat);
-grain.wrapS = grain.wrapT = T.RepeatWrapping;
-grain.minFilter = T.LinearMipMapLinearFilter;
-grain.magFilter = T.LinearFilter;
-grain.generateMipmaps = true;
-grain.needsUpdate = true;
+function makeGrain() {
+  const size = 512;
+  const noise = new Uint8Array(size * size * 4);
+  let seed = 42;
+  for (let i = 0; i < noise.length; i++) {
+    seed = (Math.imul(1664525, seed) + 1013904223) | 0;
+    noise[i] = seed >>> 24;
+  }
+  const grain = new T.DataTexture(noise, size, size, T.RGBAFormat);
+  grain.wrapS = grain.wrapT = T.RepeatWrapping;
+  grain.minFilter = T.LinearMipMapLinearFilter;
+  grain.magFilter = T.LinearFilter;
+  grain.generateMipmaps = true;
+  grain.needsUpdate = true;
 
-function modifySurface(mat) {
+  return grain;
+}
+
+function modifySurface(mat, grain) {
   const key = mat.name;
   mat.side = T.FrontSide;
   mat.shadowSide = T.DoubleSide;
@@ -189,7 +195,7 @@ function modifySurface(mat) {
   };
 }
 
-export async function createScene(start, paint, fallback) {
+export async function createScene(start, paint, fallback, nextSlice) {
   const gl = new T.WebGLRenderer({
     canvas,
     antialias: !economy && (movie || devicePixelRatio <= 1.25),
@@ -197,11 +203,7 @@ export async function createScene(start, paint, fallback) {
     alpha: false,
     preserveDrawingBuffer: movie,
   });
-  const yieldFrame = () =>
-    movie
-      ? Promise.resolve()
-      : new Promise((resolve) => requestAnimationFrame(resolve));
-  await yieldFrame();
+  await nextSlice();
   // Querying shader logs synchronously serializes GPU and CPU. Keep full
   // diagnostics available for QA without blocking interactive frames.
   gl.debug.checkShaderErrors =
@@ -210,12 +212,15 @@ export async function createScene(start, paint, fallback) {
   gl.toneMapping = T.NoToneMapping;
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = T.PCFShadowMap;
+  const grain = makeGrain();
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(42, 1, 0.11, 65);
   const optics = cinema(gl, camera),
-    warp = transit(),
-    galaxy = cosmos(grain),
-    dust = fragments();
+    warp = transit();
+  await nextSlice();
+  const galaxy = cosmos(grain);
+  await nextSlice();
+  const dust = fragments();
   const vapor = cloudPass(grain, movie);
   const terrain = new Map();
   function prepare(id) {
@@ -255,19 +260,18 @@ export async function createScene(start, paint, fallback) {
     return world;
   }
   let sky = null,
-    track = null,
     loading,
     orbitReady = false;
   const materials = {};
   async function loadOrbit() {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const [model, background, path] = await loadOrbitAssets(
+    const [model, background] = await loadOrbitAssets(
       loader,
       makeSky,
       grain,
+      nextSlice,
     );
     sky = background;
-    track = path;
     sky.uniforms.ratio.value = ratio;
     sky.uniforms.compact.value = +compact;
     // Decode and upload each texture before drawing the opening view. Large
@@ -278,33 +282,34 @@ export async function createScene(start, paint, fallback) {
       sky.uniforms.earthMap.value,
       sky.uniforms.nightMap.value,
     ]) {
-      await yieldFrame();
+      await nextSlice();
       gl.initTexture(texture);
     }
-    await yieldFrame();
+    await nextSlice();
     scene.environment = environment(gl, movie ? 512 : economy ? 128 : 256);
-    await yieldFrame();
+    await nextSlice();
     scene.environmentIntensity = 0.33;
 
     model.scene.traverse((ob) => {
       if (!ob.isMesh) return;
       ob.castShadow = ob.receiveShadow = true;
-      if (!materials[ob.material.name]) modifySurface(ob.material);
+      if (!materials[ob.material.name]) modifySurface(ob.material, grain);
       materials[ob.material.name] = ob.material;
     });
     scene.add(model.scene, sky.plane);
     materials.Signal.emissiveIntensity = materials.Core.emissiveIntensity = 0;
     materials.Beacon.emissive.set("#5bdcff");
     materials.Beacon.emissiveIntensity = 1.9;
+    await nextSlice();
     await optics.prepare(scene, camera);
     if (!movie)
       await Promise.race([
         document.fonts.ready,
         new Promise((resolve) => setTimeout(resolve, 300)),
       ]);
-    await yieldFrame();
+    await nextSlice();
     dust.resize(w, h, gl.getPixelRatio());
-    await yieldFrame();
+    await nextSlice();
     orbitReady = true;
     paint();
   }
@@ -353,8 +358,7 @@ export async function createScene(start, paint, fallback) {
   glow.renderOrder = 5;
   scene.add(glow);
   const target = new T.Vector3(),
-    other = new T.Vector3(),
-    rot = new T.Quaternion();
+    other = new T.Vector3();
 
   const lamp = new T.Mesh(
     new T.CircleGeometry(0.017, 40),
@@ -386,12 +390,9 @@ export async function createScene(start, paint, fallback) {
     }
   }
   const focus = new T.Vector3(),
-    heading = new T.Vector3(),
-    up = new T.Vector3(0, 1, 0),
-    side = new T.Vector3(1, 0, 0);
+    heading = new T.Vector3();
   const inspectOffset = new T.Vector3(),
     home = new T.Vector3(0, 0.4, 0);
-  const socket = new T.Vector3();
   const palettes = [
     new T.Color(0.25, 0.81, 1),
     new T.Color(1, 0.5, 0.165),
@@ -501,44 +502,11 @@ export async function createScene(start, paint, fallback) {
     if (p < 0.596) {
       drawScene = scene;
       drawCam = camera;
-      const t = clamp(p / 0.431, 0, 1) * (1 - look);
-      const frames = track;
-      const k = t * (frames.length - 1),
-        i = Math.min(frames.length - 2, Math.floor(k));
-      const a = frames[i],
-        b = frames[i + 1],
-        attr = (n) => lerp(a[n], b[n], k - i);
-      camera.position.fromArray(a).lerp(other.fromArray(b), k - i);
-      camera.quaternion.fromArray(a, 3).slerp(rot.fromArray(b, 3), k - i);
-      target.fromArray(a, 9).lerp(other.fromArray(b, 9), k - i);
-      let x = attr(7),
-        y = attr(8);
-      const close = s(t, 0.21, 0.95),
-        mid = Math.sin(t * Math.PI);
-      const small = ratio < 0.63;
-      if (compact) {
-        const scale = lerp(0.77, 0.687, close) * Math.max(1, ratio / 0.99);
-        camera.position.sub(target).multiplyScalar(scale).add(target);
-        x = lerp(0.59, 0.524, close) - 0.055 * mid;
-        y = (small ? 0.651 : 0.644) + 0.048 * close - 0.152 * mid;
-      } else if (ratio > 1.86)
-        camera.position
-          .sub(target)
-          .multiplyScalar(Math.min(1.74, ratio / 1.86))
-          .add(target);
-      const drift = (1 - slide) * (1 - look);
-      const idle = Math.sin(time * 0.39) * 0.012 * Number(motion);
-      heading
-        .copy(camera.position)
-        .sub(target)
-        .applyAxisAngle(up, (px * 0.055 + idle) * drift)
-        .applyAxisAngle(side, (py * 0.036 + idle * 0.6) * drift);
-      const roll =
-        -(
-          6.7 +
-          5 * Math.sin(s(t, 0, 1) * Math.PI) -
-          3.5 * s((t - 0.21) / 0.72, 0, 1)
-        ) * 0.0174533;
+      const pose = orbitPose(state, ratio);
+      const { t, close } = pose;
+      let { x, y } = pose;
+      target.fromArray(pose.target);
+      heading.fromArray(pose.heading);
       if (look > 0) {
         const pt = part ? anchors[part - 1] : home;
         focus.lerp(pt, motion ? 1 - Math.exp(-dt * 8) : 1);
@@ -555,25 +523,10 @@ export async function createScene(start, paint, fallback) {
         x = lerp(x, 0.5, look);
         y = lerp(y, 0.525, look);
       } else focus.copy(home);
-      // Keep the selected jack in focus from the panel to the fibre entrance.
-      if (slide > 0) {
-        const aim = s(p, 0.508, 0.552);
-        socket.set(0.38, -0.076 + 0.154 * id, 0.923);
-        target.lerp(socket, aim);
-        heading
-          .lerp(other.set(0, 0, heading.length()), aim)
-          .setLength(heading.length() * Math.pow(0.0076, slide));
-        x = lerp(x, 0.5, aim);
-        y = lerp(y, 0.5, aim);
-      }
       camera.near = 0.11 * Math.pow(0.02, slide);
       camera.position.copy(target).add(heading);
       camera.lookAt(target);
-      camera.rotateZ(
-        (roll * (1 - look) + idle * 0.34) * (1 - slide) + slide * 0.52,
-      );
-      x += (0.007 * px + 0.44 * idle) * drift;
-      y += (0.005 * py + 0.37 * idle) * drift;
+      camera.rotateZ(pose.roll);
       camera.setViewOffset(w, h, (0.5 - x) * w, (0.5 - y) * h, w, h);
       camera.updateMatrixWorld();
       if (look > 0.02)
@@ -650,12 +603,12 @@ export async function createScene(start, paint, fallback) {
   else if (start < 0.596) {
     await ensureOrbit();
     // Defer unrelated shader variants until the orbital view has painted.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        gl.compile(warp.scene, warp.camera);
-        requestAnimationFrame(() => gl.compile(galaxy.scene, galaxy.camera));
-      }),
-    );
+    requestAnimationFrame(async () => {
+      await nextSlice();
+      gl.compile(warp.scene, warp.camera);
+      await nextSlice();
+      gl.compile(galaxy.scene, galaxy.camera);
+    });
   } else if (start >= 0.718) await gl.compileAsync(galaxy.scene, galaxy.camera);
   else await gl.compileAsync(warp.scene, warp.camera);
   // Allocate and draw into the flyover buffer now. Creating it on the
