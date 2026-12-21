@@ -97,6 +97,17 @@ export function cinema(gl, camera) {
     }
   `);
   return {
+    async prepare(scene, cam) {
+      // Link with the same framebuffer colour space as the first live draw.
+      const prior = gl.getRenderTarget();
+      gl.setRenderTarget(atlas);
+      const lit = gl.compileAsync(scene, cam);
+      gl.setRenderTarget(halo);
+      gl.compile(soft, cam);
+      gl.setRenderTarget(prior);
+      gl.compile(grade, cam);
+      await lit;
+    },
     size(w, h) {
       atlas.setSize(w, h);
       const k = Math.min(1, Math.sqrt(1050000 / (w * h)));

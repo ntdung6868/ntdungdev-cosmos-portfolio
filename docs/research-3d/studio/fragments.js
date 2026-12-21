@@ -18,7 +18,7 @@ function sampleText(w, h, count) {
     const css = getComputedStyle(line);
     const width = box.width - parseFloat(css.paddingRight);
     const height = parseFloat(css.lineHeight);
-    const scale = Math.min(3, 1500 / box.width);
+    const scale = Math.min(2, 840 / box.width);
     const cols = (pixels.width = Math.ceil(box.width * scale));
     const rows = (pixels.height = Math.ceil(box.height * scale));
     ctx.scale(scale, scale);
@@ -140,14 +140,26 @@ export function fragments() {
   const cloud = new T.Points(new T.BufferGeometry(), material);
   cloud.frustumCulled = false;
   scene.add(cloud);
+  let bounds = "";
   return {
     resize(w, h, dpr) {
       if (!w || !h) return;
       uniforms.screen.value.set(w, h);
       uniforms.scale.value =
         dpr * T.MathUtils.clamp(Math.sqrt((w * h) / 1300000), 0.56, 1.46);
+      // Mobile browser chrome changes viewport height during a scroll.
+      // Only resample the text mask if its actual layout changed.
+      const box = document.querySelector("#intro h1").getBoundingClientRect();
+      const key = [
+        w,
+        Math.round(box.top),
+        Math.round(box.height),
+        document.fonts.status,
+      ].join("/");
+      if (bounds === key) return;
+      bounds = key;
       cloud.geometry.dispose();
-      cloud.geometry = sampleText(w, h, w < 650 ? 11600 : 20300);
+      cloud.geometry = sampleText(w, h, w < 650 ? 7800 : 14800);
     },
     update(p, x, y, time) {
       uniforms.progress.value = p;

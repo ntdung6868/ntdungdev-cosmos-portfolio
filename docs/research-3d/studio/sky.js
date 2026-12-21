@@ -107,9 +107,9 @@ export async function makeSky(resources, noise) {
 }
 
 // Rectangular reflected light banks with a blue lower hemisphere, in linear HDR.
-export function environment(renderer) {
-  const w = 512,
-    h = 256,
+export function environment(renderer, width = 512) {
+  const w = width,
+    h = width / 2,
     pixels = new Float32Array(w * h * 4);
   const { sin, cos, PI, max, pow, exp } = Math;
   for (let j = 0; j < h; j++)

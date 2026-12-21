@@ -5,14 +5,32 @@ export { environment } from "./sky.js";
 // https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
 export async function makeSky(resources, noise, low = false) {
   const loader = new T.TextureLoader();
+  // Decode from response blobs away from the UI thread. Passing an HTMLImage
+  // to createImageBitmap can force a full synchronous copy on mobile.
+  const bitmaps =
+    !resources && typeof createImageBitmap === "function"
+      ? new T.ImageBitmapLoader().setOptions({
+          imageOrientation: "flipY",
+          premultiplyAlpha: "none",
+        })
+      : null;
+  async function loadMap(key) {
+    if (resources)
+      return loader.loadAsync("data:image/jpeg;base64," + resources[key]);
+    const url = key + (low ? "-eco" : "") + ".webp";
+    if (bitmaps)
+      try {
+        const texture = new T.Texture(await bitmaps.loadAsync(url));
+        texture.flipY = false;
+        texture.needsUpdate = true;
+        return texture;
+      } catch {
+        /* A browser without WebP bitmap decoding can use the image loader. */
+      }
+    return loader.loadAsync(url);
+  }
   const [clouds, ocean, night] = await Promise.all(
-    ["clouds", "ocean", "night"].map((k) =>
-      loader.loadAsync(
-        resources
-          ? "data:image/jpeg;base64," + resources[k]
-          : k + (low ? "-eco" : "") + ".webp",
-      ),
-    ),
+    ["clouds", "ocean", "night"].map(loadMap),
   );
   for (const map of [clouds, ocean, night]) {
     map.anisotropy = low ? 1 : 4;

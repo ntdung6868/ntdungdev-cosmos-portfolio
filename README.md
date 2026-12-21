@@ -35,6 +35,7 @@ npm start
 For the browser checks, install Chrome and playwright-core, then run these in a second terminal with the production server running.
 
 ```sh
+URL=http://localhost:3000/ node docs/research-3d/studio/test-startup.cjs
 URL=http://localhost:3000/ node docs/research-3d/studio/test-eclipse.cjs
 URL=http://localhost:3000/ node docs/research-3d/studio/test-pilot.cjs
 ```

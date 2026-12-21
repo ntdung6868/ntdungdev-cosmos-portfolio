@@ -131,8 +131,64 @@ svg[hidden],
   z-index: -3;
   background: #03060d 50% 50% / cover;
 }
+/* The opening still shares the stage, gradient and text with the live scene.
+   Only the canvas fades in. Buttons and text never disappear during startup. */
+#space {
+  background-position: 70.7% 44.9%;
+  background-image: url(orbit-start.webp);
+}
+@media (max-aspect-ratio: 33/20) {
+  #space {
+    background-image: url(desktop-orbit-start.webp);
+  }
+}
+[data-preview="gravity"] #space {
+  background-image: url(gravity-start.webp);
+}
+[data-preview="signal"] #space {
+  background-image: url(signal.jpg);
+}
+[data-preview="transit"] #space {
+  background-image: url(transit.jpg);
+}
+@media (max-aspect-ratio: 11/10) {
+  #space {
+    background-position: 59% 65%;
+    background-image: url(tablet-orbit-start.webp);
+  }
+  [data-preview="gravity"] #space {
+    background-image: url(portrait-gravity-start.webp);
+  }
+  [data-preview="signal"] #space {
+    background-image: url(portrait-signal.jpg);
+  }
+  [data-preview="transit"] #space {
+    background-image: url(portrait-transit.jpg);
+  }
+}
+@media (max-aspect-ratio: 3/5) {
+  #space {
+    background-image: url(portrait-orbit-start.webp);
+  }
+}
 #viewport {
   display: block;
+  opacity: 0;
+}
+#viewport.present {
+  opacity: 1;
+  transition: opacity 0.42s ease-out;
+}
+body.static #viewport {
+  transition: none;
+}
+body:not([data-ready="true"]) #worlds,
+body:not([data-ready="true"]) #targeting,
+[data-preview="gravity"] body:not([data-ui]) #intro {
+  visibility: hidden;
+}
+#status:empty {
+  display: none;
 }
 #shade {
   z-index: -1;

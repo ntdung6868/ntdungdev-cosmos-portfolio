@@ -81,7 +81,19 @@ function modifySurface(mat) {
     "copper",
   ];
   const surface = special.includes(key);
-  mat.customProgramCacheKey = () => key;
+  // Use one program per shader body. Different material colours, roughness
+  // and metalness are uniforms and must not trigger a new program link.
+  const pv = key.startsWith("PV ") && key !== "PV Contact";
+  const variant = ["ceramic", "dishJoint", "foil", "braid"].includes(key)
+    ? key
+    : key === "Track" || key === "Phosphor copper"
+      ? "circuit"
+      : surface
+        ? "metal"
+        : pv
+          ? "pv"
+          : "base";
+  mat.customProgramCacheKey = () => "relay-" + variant;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.noiseTex = { value: grain };
     shader.uniforms.pulse = pulse;
@@ -185,6 +197,15 @@ export async function createScene(start, paint, fallback) {
     alpha: false,
     preserveDrawingBuffer: movie,
   });
+  const yieldFrame = () =>
+    movie
+      ? Promise.resolve()
+      : new Promise((resolve) => requestAnimationFrame(resolve));
+  await yieldFrame();
+  // Querying shader logs synchronously serializes GPU and CPU. Keep full
+  // diagnostics available for QA without blocking interactive frames.
+  gl.debug.checkShaderErrors =
+    movie || new URLSearchParams(location.search).has("debug");
   gl.setClearColor(0x020610);
   gl.toneMapping = T.NoToneMapping;
   gl.shadowMap.enabled = true;
@@ -249,7 +270,20 @@ export async function createScene(start, paint, fallback) {
     track = path;
     sky.uniforms.ratio.value = ratio;
     sky.uniforms.compact.value = +compact;
-    scene.environment = environment(gl);
+    // Decode and upload each texture before drawing the opening view. Large
+    // transfers grouped into one frame can block the first scroll.
+    for (const texture of [
+      grain,
+      sky.uniforms.cloudMap.value,
+      sky.uniforms.earthMap.value,
+      sky.uniforms.nightMap.value,
+    ]) {
+      await yieldFrame();
+      gl.initTexture(texture);
+    }
+    await yieldFrame();
+    scene.environment = environment(gl, movie ? 512 : economy ? 128 : 256);
+    await yieldFrame();
     scene.environmentIntensity = 0.33;
 
     model.scene.traverse((ob) => {
@@ -262,10 +296,16 @@ export async function createScene(start, paint, fallback) {
     materials.Signal.emissiveIntensity = materials.Core.emissiveIntensity = 0;
     materials.Beacon.emissive.set("#5bdcff");
     materials.Beacon.emissiveIntensity = 1.9;
+    await optics.prepare(scene, camera);
+    if (!movie)
+      await Promise.race([
+        document.fonts.ready,
+        new Promise((resolve) => setTimeout(resolve, 300)),
+      ]);
+    await yieldFrame();
     dust.resize(w, h, gl.getPixelRatio());
-    await gl.compileAsync(scene, camera);
+    await yieldFrame();
     orbitReady = true;
-    $("status").textContent = "";
     paint();
   }
   function ensureOrbit() {
@@ -392,11 +432,7 @@ export async function createScene(start, paint, fallback) {
           console.error(e);
           fallback();
         });
-      if (p < 0.596) {
-        if (!$("status").textContent)
-          $("status").textContent = "Loading orbit…";
-        return;
-      }
+      if (p < 0.596) return false;
     }
     const paintClouds = () =>
       vapor.render(
@@ -605,11 +641,23 @@ export async function createScene(start, paint, fallback) {
   }
   size();
   // A direct map or room entry does not require the satellite or its sky.
-  await Promise.all([
-    start < 0.965 || movie ? ensureOrbit() : null,
-    start < 0.965 || movie ? gl.compileAsync(warp.scene, warp.camera) : null,
-    gl.compileAsync(galaxy.scene, galaxy.camera),
-  ]);
+  if (movie)
+    await Promise.all([
+      ensureOrbit(),
+      gl.compileAsync(warp.scene, warp.camera),
+      gl.compileAsync(galaxy.scene, galaxy.camera),
+    ]);
+  else if (start < 0.596) {
+    await ensureOrbit();
+    // Defer unrelated shader variants until the orbital view has painted.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        gl.compile(warp.scene, warp.camera);
+        requestAnimationFrame(() => gl.compile(galaxy.scene, galaxy.camera));
+      }),
+    );
+  } else if (start >= 0.718) await gl.compileAsync(galaxy.scene, galaxy.camera);
+  else await gl.compileAsync(warp.scene, warp.camera);
   // Allocate and draw into the flyover buffer now. Creating it on the
   // first incoming frame can stall the camera on high-DPI displays.
   if (!movie && start >= 0.965 && !economy) {

@@ -1,12 +1,15 @@
 import { economy } from "./quality.js";
-import { expedition } from "./expedition.js";
-import { createScene } from "./vessel.js";
 import { panels } from "./panels.js";
 import { soundscape, createScore } from "./soundscape.js";
-import { MathUtils as math } from "three";
+
 const $ = (id) => document.getElementById(id),
   $$ = (s) => [...document.querySelectorAll(s)];
-const { smoothstep: s, clamp, lerp } = math;
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+function s(v, min, max) {
+  const t = clamp((v - min) / (max - min), 0, 1);
+  return t * t * (3 - 2 * t);
+}
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const query = new URLSearchParams(location.search),
   movie = query.has("frame");
@@ -50,14 +53,14 @@ let mouseX = 0,
   yaw = state.yaw,
   pitch = state.pitch,
   zoom = state.zoom;
-const positions = new Map(),
-  ui = panels(state, go, halt, paint, (i, demo) => trip.visit(i, demo));
-const trip = expedition(state, ui, {
-  halt,
-  paint,
-  renderer: () => renderer,
-  audio,
-  place,
+const positions = new Map();
+let trip, queuedVisit;
+const ui = panels(state, go, halt, paint, (i, demo) => {
+  if (failure) return ui.show("detail", i);
+  if (renderer) return trip.visit(i, demo);
+  queuedVisit = { i, demo };
+  ui.select(i);
+  go(1);
 });
 $("system").onclick = () => {
   go(1);
@@ -83,7 +86,7 @@ const isStill = () => !state.motion || failure;
 history.scrollRestoration = "manual";
 function paint() {
   dirty = true;
-  if ((renderer || failure) && !request && !movie && !document.hidden)
+  if (!request && !movie && !document.hidden)
     request = requestAnimationFrame(tick);
 }
 function place(p) {
@@ -102,6 +105,7 @@ function layout() {
   paint();
 }
 function halt() {
+  queuedVisit = null;
   auto = null;
   goal = state.p;
   velocity = 0;
@@ -110,6 +114,7 @@ function halt() {
   paint();
 }
 function go(to) {
+  if (to !== 1) queuedVisit = null;
   if (orbit) inspect(false);
   if (isStill()) {
     state.p = goal = to;
@@ -123,7 +128,7 @@ function go(to) {
   auto = {
     from: state.p,
     to,
-    begin: performance.now(),
+    elapsed: 0,
     duration: Math.max(
       800,
       Math.abs(to - state.p) * (to < state.p ? 6800 : 13400),
@@ -220,7 +225,7 @@ function draw() {
   }
   $("seek").value = Math.round(10000 * p);
   stage.style.setProperty("--pos", p * 100 + "%");
-  if (failure) spacePoster();
+  if (!renderer) spacePoster();
 }
 const jump = (dir) =>
   dir > 0
@@ -235,7 +240,9 @@ function tick(now) {
   if (!document.hidden && state.motion && !state.journey?.paused)
     state.time += dt;
   if (auto) {
-    const f = clamp((now - auto.begin) / auto.duration, 0, 1);
+    // Never jump past a section if the GPU was occupied uploading assets.
+    auto.elapsed += dt * 1000;
+    const f = clamp(auto.elapsed / auto.duration, 0, 1);
     const t = f - 0.085 * Math.sin(f * 2 * Math.PI);
     state.p = lerp(auto.from, auto.to, t);
     if (f >= 1) {
@@ -271,9 +278,9 @@ function tick(now) {
   }
   dirty = false;
   audio.tick(state.p, (state.p - before) / dt, state.journey);
-  if (!$("panel").open && !$("terminal").open) renderer?.render(state);
+  if (!$("panel").open && !$("terminal").open) present();
   if (
-    ((state.motion && !state.journey?.paused) ||
+    ((state.motion && (renderer || auto || manual) && !state.journey?.paused) ||
       state.journey?.pilot?.active) &&
     !request &&
     !document.hidden &&
@@ -357,6 +364,9 @@ $("seek").oninput = (e) => {
   goal = state.p = isStill()
     ? stops.reduce((a, b) => (Math.abs(p - a) < Math.abs(p - b) ? a : b))
     : p;
+  // Invalidate the previous hit targets immediately, even on a slow GPU.
+  // The next animation frame projects them again for the new camera.
+  if (goal < 0.94) $("worlds").inert = true;
   place(goal);
   paint();
 };
@@ -377,6 +387,10 @@ window.addEventListener("keydown", (e) => {
     $("terminal").open
   )
     return;
+  if (e.key === "Escape" && queuedVisit) {
+    halt();
+    return;
+  }
   if (state.journey) {
     if (e.key.toLowerCase() === "h") clean();
     else trip.key(e);
@@ -512,18 +526,24 @@ canvas.addEventListener("webglcontextlost", (e) => {
 });
 canvas.addEventListener("webglcontextrestored", () => location.reload());
 function spacePoster() {
-  const mobile = innerWidth / innerHeight <= 1.1 ? "portrait-" : "";
-  $("space").style.backgroundImage =
-    'url("' +
-    mobile +
-    (state.p < 0.33
+  const scene =
+    state.p < 0.33
       ? "orbit"
       : state.p < 0.59
         ? "signal"
         : state.p < 0.72
           ? "transit"
-          : "gravity") +
-    '.jpg")';
+          : "gravity";
+  if (document.documentElement.dataset.preview !== scene)
+    document.documentElement.dataset.preview = scene;
+}
+function present() {
+  if (!renderer) return;
+  // A cold return from a direct map URL may still need the orbit assets.
+  const drawn = renderer.render(state) !== false;
+  if (!drawn) spacePoster();
+  if (canvas.classList.contains("present") !== drawn)
+    canvas.classList.toggle("present", drawn);
 }
 function fallback() {
   if (state.journey) trip.reset();
@@ -537,7 +557,7 @@ function fallback() {
   $("inspect").hidden = true;
   $("routes").hidden = true;
   document.querySelector(".code").hidden = true;
-  state.p = query.has("planet") || query.has("map") ? 1 : 0;
+  state.p = state.p > 0.72 || query.has("planet") || query.has("map") ? 1 : 0;
   layout();
   draw();
   const watch = document.createElement("button");
@@ -545,16 +565,39 @@ function fallback() {
   watch.textContent = "Still view · Explore projects";
   $("status").replaceChildren(watch);
   document.body.dataset.ready = "stills";
-  if (query.has("planet")) {
+  if (queuedVisit) {
+    ui.show("detail", queuedVisit.i);
+    queuedVisit = null;
+  } else if (query.has("planet") && !$("panel").open) {
     ui.select(clamp(Math.floor(+query.get("planet") || 1), 1, 6) - 1);
     ui.show("detail", state.index);
   }
 }
 async function boot() {
+  const initialScroll = scrollY;
   layout();
+  if (initialScroll > 0 && start === 0 && distance > 0) {
+    state.p = goal = clamp(initialScroll / distance, 0, 1);
+    place(state.p);
+  }
   ui.select(0);
-  await document.fonts.ready;
-  renderer = await createScene(start, paint, fallback);
+  draw();
+  document.body.dataset.ui = "ready";
+  window.connectUI?.();
+  if (!movie)
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  const { createScene, expedition } = await import("./engine.js");
+  trip = expedition(state, ui, {
+    halt,
+    paint,
+    renderer: () => renderer,
+    audio,
+    place,
+  });
+  renderer = await createScene(state.p, paint, fallback);
+  if (failure) return;
   // A deliberate hover or keyboard focus is a useful head start on desktop.
   let intent;
   if (!movie && !economy)
@@ -573,26 +616,12 @@ async function boot() {
       button.addEventListener("pointerleave", () => clearTimeout(intent));
       button.addEventListener("blur", () => clearTimeout(intent));
     });
-  $("status").textContent = "";
   draw();
-  if (!movie && state.motion && state.p === 0) {
-    const opts = {
-      duration: 940,
-      easing: "cubic-bezier(.2,.8,.1,1)",
-      fill: "backwards",
-    };
-    title.forEach((line, i) =>
-      line.animate(
-        [
-          { opacity: 0, transform: "translateY(24px)", filter: "blur(9px)" },
-          { opacity: 1, transform: "none", filter: "none" },
-        ],
-        { ...opts, delay: 85 * i },
-      ),
-    );
-    $("space").animate([{ opacity: 0.1 }, { opacity: 1 }], opts);
-  }
-  if (!movie && query.has("planet")) {
+  if (queuedVisit) {
+    const { i, demo } = queuedVisit;
+    queuedVisit = null;
+    trip.visit(i, demo);
+  } else if (!movie && query.has("planet") && !$("panel").open) {
     trip.visit(clamp(Math.floor(+query.get("planet") || 1), 1, 6) - 1);
     if (query.has("room"))
       state.journey.entry = {
@@ -666,8 +695,9 @@ async function boot() {
       renderer.render(state);
     };
     window.previewFrame(start);
+    canvas.classList.add("present");
   } else {
-    renderer.render(state);
+    present();
     paint();
   }
   document.body.dataset.ready = "true";

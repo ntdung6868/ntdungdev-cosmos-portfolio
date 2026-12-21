@@ -27,6 +27,12 @@ const assets = [
   "profile.css",
   "interior.css",
   "console-demo.css",
+  "orbit-start.webp",
+  "desktop-orbit-start.webp",
+  "tablet-orbit-start.webp",
+  "portrait-orbit-start.webp",
+  "gravity-start.webp",
+  "portrait-gravity-start.webp",
   "relay.glb",
   "track.json",
   "Tri-Dung-Nguyen-CV.pdf",
@@ -69,13 +75,16 @@ async function buildEclipse() {
   // Three.js package, including its GLTF loader and bundled Meshopt decoder.
   const result = await build({
     absWorkingDir: root,
-    entryPoints: ["docs/research-3d/studio/eclipse.js"],
-    outfile: join(output, "player.js"),
+    entryPoints: { player: "docs/research-3d/studio/eclipse.js" },
+    outdir: output,
+    splitting: true,
+    chunkNames: "chunks/[name]-[hash]",
+    publicPath: "/eclipse",
     alias: { three: "three" },
     bundle: true,
     minify: true,
     target: "es2022",
-    format: "iife",
+    format: "esm",
     legalComments: "inline",
     plugins: [localDemos],
     write: false,
@@ -83,13 +92,51 @@ async function buildEclipse() {
 
   await rm(output, { recursive: true, force: true });
   await mkdir(join(output, "fonts"), { recursive: true });
+  await mkdir(join(output, "chunks"), { recursive: true });
   await Promise.all(
-    ["index.html", ...assets].map((name) => {
+    assets.map((name) => {
       const from = name.startsWith("fonts/") ? source : join(source, "eclipse");
       return copyFile(join(from, name), join(output, name));
     }),
   );
-  await writeFile(result.outputFiles[0].path, result.outputFiles[0].contents);
+  await Promise.all(
+    result.outputFiles.map((file) => writeFile(file.path, file.contents)),
+  );
+  // Keep the entry and styles in the first response. The profile and controls
+  // remain usable while the separate WebGL module is still downloading.
+  const viewer = join(source, "eclipse");
+  const styles = await Promise.all(
+    assets
+      .filter((name) => name.endsWith(".css"))
+      .map((name) => readFile(join(viewer, name), "utf8")),
+  );
+  const shared = result.outputFiles.find((file) =>
+    file.path.includes("/chunks/chunk-"),
+  );
+  const entry = result.outputFiles.find(
+    (file) => file.path === join(output, "player.js"),
+  );
+  const html = (await readFile(join(viewer, "index.html"), "utf8"))
+    .replace(/<link rel="stylesheet" href="[^"]+\.css" \/>/g, "")
+    .replace("</head>", () => "<style>" + styles.join("\n") + "</style></head>")
+    .replace(
+      '<meta charset="utf-8" />',
+      () =>
+        '<meta charset="utf-8" />' +
+        (shared
+          ? '<link rel="modulepreload" href="/eclipse/' +
+            shared.path.slice(output.length + 1) +
+            '" />'
+          : ""),
+    )
+    .replace(
+      '<script src="./player.js"></script>',
+      () =>
+        '<script type="module">' +
+        entry.text.replaceAll("</script", "<\\/script") +
+        "</script>",
+    );
+  await writeFile(join(output, "index.html"), html);
   console.log(`Eclipse: built player.js and copied ${assets.length + 1} files`);
 }
 

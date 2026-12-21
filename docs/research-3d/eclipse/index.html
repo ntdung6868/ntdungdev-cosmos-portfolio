@@ -24,6 +24,42 @@
     <meta property="og:url" content="https://www.ntdungdev.id.vn/" />
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#030710" />
+    <script>
+      // Select exactly one matching frame before any 3D code is downloaded.
+      (() => {
+        const params = new URLSearchParams(location.search);
+        const scene =
+          params.has("planet") || params.has("map") ? "gravity" : "orbit";
+        document.documentElement.dataset.preview = scene;
+        const preload = document.createElement("link");
+        preload.rel = "preload";
+        preload.as = "image";
+        preload.fetchPriority = "high";
+        const compact = matchMedia("(max-aspect-ratio: 11/10)").matches;
+        const prefix =
+          scene === "gravity"
+            ? compact
+              ? "portrait-"
+              : ""
+            : compact
+              ? matchMedia("(max-aspect-ratio: 3/5)").matches
+                ? "portrait-"
+                : "tablet-"
+              : matchMedia("(max-aspect-ratio: 33/20)").matches
+                ? "desktop-"
+                : "";
+        preload.href = prefix + scene + "-start.webp";
+        document.head.append(preload);
+        history.scrollRestoration = "manual";
+      })();
+    </script>
+    <link
+      rel="preload"
+      as="font"
+      href="../fonts/archivo-latin-standard-normal.woff2"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="landing.css" />
     <link rel="stylesheet" href="pilot.css" />
@@ -399,7 +435,7 @@
         </button>
       </div>
       <div id="targeting"></div>
-      <div id="status" role="status">Loading orbit…</div>
+      <div id="status" role="status"></div>
       <noscript>
         <div class="noWeb">
           <h2>Tri Dung Nguyen</h2>
@@ -513,6 +549,22 @@
       </button>
       <div id="page"></div>
     </dialog>
+    <script>
+      // Replay a first tap made while the small navigation module is in flight.
+      (() => {
+        const clicked = (e) => {
+          const button = e.target.closest("button");
+          if (button) window.firstIntent = button;
+        };
+        document.addEventListener("click", clicked, true);
+        window.connectUI = () => {
+          document.removeEventListener("click", clicked, true);
+          window.firstIntent?.click();
+          delete window.firstIntent;
+          delete window.connectUI;
+        };
+      })();
+    </script>
     <script src="./player.js"></script>
   </body>
 </html>
