@@ -2,11 +2,12 @@ import * as T from "three";
 import { globe } from "./aerobrake.js";
 import { singularity } from "./singularity.js";
 
-export function cosmos(grain) {
+export async function cosmos(grain, pause) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(43, 1, 0.00002, 24);
   camera.position.z = 12;
-  const hole = singularity(grain);
+  const hole = await singularity(grain, pause);
+  await pause(0);
   scene.add(hole);
   const un = hole.material.uniforms;
   const buttons = [...document.querySelectorAll("#worlds button")];

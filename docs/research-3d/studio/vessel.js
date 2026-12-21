@@ -21,13 +21,21 @@ const { smoothstep: s, clamp, lerp } = T.MathUtils,
   port = { value: 0 },
   spark = { value: new T.Color(1, 0.53, 0.21) };
 const movie = new URLSearchParams(location.search).has("frame");
-function makeGrain() {
+async function makeGrain(pause) {
   const size = 512;
   const noise = new Uint8Array(size * size * 4);
   let seed = 42;
-  for (let i = 0; i < noise.length; i++) {
-    seed = (Math.imul(1664525, seed) + 1013904223) | 0;
-    noise[i] = seed >>> 24;
+  let since = performance.now();
+  for (let row = 0; row < size; row += 32) {
+    const end = (row + 32) * size * 4;
+    for (let i = row * size * 4; i < end; i++) {
+      seed = (Math.imul(1664525, seed) + 1013904223) | 0;
+      noise[i] = seed >>> 24;
+    }
+    if (performance.now() - since > 3) {
+      await pause(0);
+      since = performance.now();
+    }
   }
   const grain = new T.DataTexture(noise, size, size, T.RGBAFormat);
   grain.wrapS = grain.wrapT = T.RepeatWrapping;
@@ -218,15 +226,16 @@ export async function createScene(start, paint, fallback, nextSlice) {
   gl.toneMapping = T.NoToneMapping;
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = T.PCFShadowMap;
-  const grain = makeGrain();
+  const grain = await makeGrain(nextSlice);
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(42, 1, 0.11, 65);
   const optics = cinema(gl, camera),
     warp = transit();
   await nextSlice(0);
-  const galaxy = cosmos(grain);
+  const galaxy = await cosmos(grain, nextSlice);
   await nextSlice(0);
   const dust = fragments();
+  await nextSlice(0);
   const vapor = cloudPass(grain, movie);
   const terrain = new Map();
   function prepare(id) {
@@ -408,21 +417,38 @@ export async function createScene(start, paint, fallback, nextSlice) {
   ];
   // Internal units are in model space, separate from viewport offsets.
   let w, h, ratio, compact;
-  const quality = budget(size);
-  function size() {
-    w = space.clientWidth;
-    h = space.clientHeight;
+  const quality = budget(() => size(true));
+  // The browser bars can animate through dozens of intermediate heights.
+  // Keep lens and HUD in sync throughout. Reallocate GPU targets once at
+  // the end of a height-only gesture rather than discarding them per event.
+  let resizeTimer;
+  function size(force = false) {
+    const width = space.clientWidth,
+      height = space.clientHeight;
+    if (!force && width === w && height === h) return;
+    clearTimeout(resizeTimer);
+    const bars =
+      economy && !force && w === width && Math.abs(height - h) < height * 0.3;
+    w = width;
+    h = height;
     ratio = w / h;
     compact = ratio <= 1.1;
-    gl.setDrawingBufferSize(w, h, quality.factor(w, h));
-    optics.size(canvas.width, canvas.height);
-    vapor.size(canvas.width, canvas.height);
+    if (bars) {
+      resizeTimer = setTimeout(() => {
+        size(true);
+        paint();
+      }, 160);
+    } else {
+      gl.setDrawingBufferSize(w, h, quality.factor(w, h));
+      optics.size(canvas.width, canvas.height);
+      vapor.size(canvas.width, canvas.height);
+    }
     camera.aspect = ratio;
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(18 / (42 * ratio)));
     if (sky) {
       sky.uniforms.ratio.value = ratio;
       sky.uniforms.compact.value = +compact;
-      dust.resize(w, h, gl.getPixelRatio());
+      if (!bars) dust.resize(w, h, gl.getPixelRatio(), nextSlice);
     }
   }
   const focus = new T.Vector3(),

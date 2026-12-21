@@ -151,6 +151,9 @@ function toggle() {
   }
   go(1);
 }
+function setInert(el, inactive) {
+  if (el.inert !== inactive) el.inert = inactive;
+}
 function section(el, alpha, delta) {
   el.style.opacity = alpha;
   el.style.transform =
@@ -159,35 +162,50 @@ function section(el, alpha, delta) {
     " + " +
     delta +
     "px))";
-  el.inert = alpha < 0.06;
+  setInert(el, alpha < 0.06);
   el.style.pointerEvents = "none";
 }
 let lastState = "";
+let lastMask, lastFade, lastPanel, lastEnd;
+let lastAspect;
+
 function draw() {
   const p = state.p;
   const erased = s(p, 0.052, 0.183),
     leave = s(p, 0.031, 0.122),
     panel = s(p, 0.333, 0.408) * (1 - s(p, 0.506, 0.544)),
     end = s(p, 0.849, 0.959);
-  intro.inert = p > 0.19;
+  // Skip whole UI groups outside their animation interval. Reassigning
+  // inert and gradient masks otherwise invalidates styles on every scroll.
+  const wide = innerWidth / innerHeight > 1.1;
+  setInert(intro, p > 0.19);
   intro.style.pointerEvents = "none";
-  for (const span of title)
-    span.style.maskImage =
-      erased === 0
-        ? "none"
-        : "linear-gradient(90deg,#000 " +
-          (97 - 104 * erased) +
-          "%, transparent " +
-          (103 - 104 * erased) +
-          "%)";
-  for (const el of fade) {
-    el.style.opacity = 1 - leave;
-    el.style.transform = "translateY(" + -18 * leave + "px)";
-    el.inert = leave > 0.68;
-  }
-  section(circuit, panel, (1 - panel) * 27);
-  section(galaxy, end, (1 - end) * 25);
-  $("worlds").inert = end < 0.3 || failure || !!state.journey;
+  if (lastMask !== erased)
+    for (const span of title)
+      span.style.maskImage =
+        erased === 0
+          ? "none"
+          : "linear-gradient(90deg,#000 " +
+            (97 - 104 * erased) +
+            "%, transparent " +
+            (103 - 104 * erased) +
+            "%)";
+  if (lastFade !== leave)
+    for (const el of fade) {
+      el.style.opacity = 1 - leave;
+      el.style.transform = "translateY(" + -18 * leave + "px)";
+      setInert(el, leave > 0.68);
+    }
+  if (lastPanel !== panel || lastAspect !== wide)
+    section(circuit, panel, (1 - panel) * 27);
+  if (lastEnd !== end || lastAspect !== wide)
+    section(galaxy, end, (1 - end) * 25);
+  lastMask = erased;
+  lastFade = leave;
+  lastAspect = wide;
+  lastPanel = panel;
+  lastEnd = end;
+  setInert($("worlds"), end < 0.3 || failure || !!state.journey);
   $("worlds").style.opacity = end;
   canvas.classList.toggle("spinning", end > 0.8 && !failure);
   $("shade").style.setProperty(
@@ -662,6 +680,7 @@ async function boot() {
   }
   await nextSlice(0);
   if (failure) return;
+  scene.size();
   renderer = scene;
   // A deliberate hover or keyboard focus is a useful head start on desktop.
   let intent;

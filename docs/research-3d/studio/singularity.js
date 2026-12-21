@@ -4,12 +4,19 @@ import * as T from "three";
 // obeys u'' = 1.5 u² - u. Integrate once for all view angles, then look up
 // the radius at which each ray intersects the disk, including its far side.
 // Impact parameter 1 is the critical ray. Use extra resolution near the rim.
-function geodesics() {
+async function geodesics(pause) {
   const w = 1024,
     h = 193,
     step = Math.PI / 96;
+  let since = performance.now();
   const texels = new Uint16Array(w * h);
   for (let j = 0; j < w; j++) {
+    // A ray is independent of its neighbours. Yield between columns
+    // when the CPU has already spent its share of this display frame.
+    if (j && !(j % 64) && performance.now() - since > 3) {
+      await pause(0);
+      since = performance.now();
+    }
     const b = 9 * ((j + 0.5) / w) ** 2;
     let u = 0,
       v = 1 / (b * 1.5 * Math.sqrt(3));
@@ -31,8 +38,8 @@ function geodesics() {
   return tex;
 }
 
-export function singularity(grain) {
-  const map = geodesics();
+export async function singularity(grain, pause) {
+  const map = await geodesics(pause);
   const material = new T.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
