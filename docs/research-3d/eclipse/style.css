@@ -153,6 +153,41 @@ svg[hidden],
     url(limb.webp) center / 100% 100%,
     url(limb-tiny.webp) center / 100% 100%;
 }
+.sunrise {
+  position: absolute;
+  width: 62vh;
+  aspect-ratio: 1;
+  top: 0;
+  left: 0;
+  background: radial-gradient(
+    ellipse 57% 49%,
+    #fff 0 3.6%,
+    #fff8eafa 5%,
+    #ffba6685 10%,
+    #ff993239 22%,
+    #ff913509 40%,
+    transparent 66%
+  );
+  will-change: transform;
+}
+.sunrise::after {
+  content: "";
+  position: absolute;
+  inset: 49.7% 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffc48155 40%,
+    white 50%,
+    #ffc48155 60%,
+    transparent
+  );
+}
+@media (max-aspect-ratio: 11/10) {
+  .sunrise {
+    width: 37.58vh;
+  }
+}
 .relay-face {
   transform-origin: 0 0;
   background-image: url(relay-lite-tiny.webp);
@@ -207,10 +242,6 @@ svg[hidden],
 }
 #viewport.present {
   opacity: 1;
-  transition: opacity 0.42s ease-out;
-}
-body.static #viewport {
-  transition: none;
 }
 body:not([data-ready="true"]) #worlds,
 body:not([data-ready="true"]) #targeting,
@@ -233,7 +264,6 @@ body:not([data-ready="true"]) #targeting,
     ),
     linear-gradient(90deg, #010611c7, rgba(1, 7, 17, 0.54) 25%, transparent 53%);
   opacity: var(--shadow, 1);
-  transition: opacity 0.5s;
 }
 header,
 footer {
@@ -306,6 +336,15 @@ nav svg {
   background: #0b17283b;
   backdrop-filter: blur(14px);
   border-radius: 40px;
+}
+@media (pointer: coarse) {
+  .contact,
+  .round,
+  #routes button,
+  #parts button {
+    backdrop-filter: none;
+    background-color: #0b1728c2;
+  }
 }
 .contact {
   height: 45px;

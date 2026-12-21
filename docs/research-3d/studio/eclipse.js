@@ -190,7 +190,10 @@ function draw() {
   $("worlds").inert = end < 0.3 || failure || !!state.journey;
   $("worlds").style.opacity = end;
   canvas.classList.toggle("spinning", end > 0.8 && !failure);
-  stage.style.setProperty("--shadow", Math.max(1 - erased, panel, end * 0.79));
+  $("shade").style.setProperty(
+    "--shadow",
+    Math.max(1 - erased, panel, end * 0.79),
+  );
   stage.style.setProperty("--on-board", panel);
   stage.style.setProperty(
     "--in-flight",
@@ -229,7 +232,7 @@ function draw() {
     lastState = status;
   }
   $("seek").value = Math.round(10000 * p);
-  stage.style.setProperty("--pos", p * 100 + "%");
+  $("seek").style.setProperty("--pos", p * 100 + "%");
   if (!renderer && !movie) spacePoster();
 }
 const jump = (dir) =>
@@ -555,25 +558,34 @@ function spacePoster() {
   if (document.documentElement.dataset.preview !== scene)
     document.documentElement.dataset.preview = scene;
 }
-let blending = false;
+// Drive the dissolve from the same frames as the two cameras. A busy GPU,
+// hidden tab or late compositor callback must not skip the entire transition.
+let blending = false,
+  blendTime = 0,
+  blendDuration = 0;
 function finishBlend() {
   blending = false;
+  canvas.style.removeProperty("opacity");
   preview.hide();
+  renderer.warmMap();
 }
-canvas.addEventListener("transitionend", (e) => {
-  if (e.propertyName === "opacity" && canvas.classList.contains("present"))
-    finishBlend();
-});
 function present() {
   if (!renderer) return;
   // A cold return from a direct map URL may still need the orbit assets.
   const drawn = renderer.render(state) !== false;
   if (canvas.classList.contains("present") !== drawn) {
     canvas.classList.toggle("present", drawn);
-    blending = drawn && !isStill();
-    if (drawn && !blending) finishBlend();
+    blending = drawn;
+    blendTime = 0;
+    blendDuration = state.p < 0.59 ? 0.74 : 0.44;
+    if (!drawn) canvas.style.removeProperty("opacity");
+  } else if (blending) {
+    blendTime += Math.min(state.dt, 1 / 30);
   }
-  if (blending && isStill()) finishBlend();
+  if (blending) {
+    if (isStill() || blendTime >= blendDuration) finishBlend();
+    else canvas.style.opacity = s(blendTime, 0, blendDuration);
+  }
   if (!drawn || blending) spacePoster();
 }
 function fallback() {
@@ -643,7 +655,12 @@ async function boot() {
   });
   await nextSlice();
   const scene = await createScene(state.p, paint, fallback, nextSlice);
-  await nextSlice();
+  if (failure) return;
+  if (!movie && !isStill()) {
+    await nextSlice(0);
+    await scene.prime(state);
+  }
+  await nextSlice(0);
   if (failure) return;
   renderer = scene;
   // A deliberate hover or keyboard focus is a useful head start on desktop.

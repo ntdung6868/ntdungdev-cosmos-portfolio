@@ -8,7 +8,7 @@ import { cloudPass } from "./aerobrake.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { makeSky, environment } from "./orbit-sky.js";
+import { makeSky, environment, loadReflections } from "./orbit-sky.js";
 import { cinema } from "./cinema.js";
 import { transit } from "./transit.js";
 import { cosmos } from "./cosmos.js";
@@ -57,7 +57,7 @@ function modifySurface(mat, grain) {
   }
   if (key === "foil") {
     mat.color.set("#ff971e");
-    mat.roughness = 0.17;
+    mat.roughness = economy ? 0.28 : 0.17;
   }
   if (key.startsWith("PV ") && key !== "PV Contact") {
     mat.roughness = 0.26;
@@ -146,13 +146,16 @@ function modifySurface(mat, grain) {
         vec3 q=objectCoord;
         vec3 wrinkle=(texture2D(noiseTex,(q.xy+q.z*.5)*.18).rgb-.5)*.185;
         wrinkle+=(texture2D(noiseTex,(q.xy+q.z*.23)*.674).rgb-.5)*.112;
+        wrinkle*=${economy ? ".6" : "1."};
         normal=normalize(normal+wrinkle);
-        roughnessFactor=clamp(roughnessFactor+wrinkle.g*.57,.12,.36);
+        roughnessFactor=clamp(roughnessFactor+wrinkle.g*.57,${economy ? ".24" : ".12"},.36);
       `;
     } else if (key === "braid") {
       treatment = `
         vec3 q=objectCoord;
-        float fine=cos(q.x*485.)*cos(q.y*580.);
+        vec2 phase=q.xy*vec2(485.,580.);
+        vec2 span=fwidth(phase);
+        float fine=cos(phase.x)*cos(phase.y)*(1.-smoothstep(1.35,3.1,max(span.x,span.y)));
         diffuseColor.rgb*=.82+.25*fine;normal=normalize(normal+vec3(fine*.09,fine*.06,0.));
       `;
     } else if (surface) {
@@ -163,7 +166,7 @@ function modifySurface(mat, grain) {
         float brushed=metal.x*.32+metal.y*.14+grit.g*.12;
         diffuseColor.rgb*=1.+brushed;
         normal=normalize(normal+metal*.052+grit*.037);
-        roughnessFactor=clamp(roughnessFactor+brushed*.38,.12,.65);
+        roughnessFactor=clamp(roughnessFactor+brushed*.38,${economy ? ".27" : ".12"},.65);
       `;
     }
     if (key === "Track" || key === "Phosphor copper") {
@@ -196,13 +199,16 @@ function modifySurface(mat, grain) {
 }
 
 export async function createScene(start, paint, fallback, nextSlice) {
-  const gl = new T.WebGLRenderer({
-    canvas,
+  const attributes = {
     antialias: !economy && (movie || devicePixelRatio <= 1.25),
     powerPreference: "high-performance",
     alpha: false,
     preserveDrawingBuffer: movie,
-  });
+  };
+  const context = canvas.getContext("webgl2", attributes);
+  if (!context) throw Error("WebGL2 unavailable");
+  await nextSlice();
+  const gl = new T.WebGLRenderer({ canvas, context, ...attributes });
   await nextSlice();
   // Querying shader logs synchronously serializes GPU and CPU. Keep full
   // diagnostics available for QA without blocking interactive frames.
@@ -217,9 +223,9 @@ export async function createScene(start, paint, fallback, nextSlice) {
   const camera = new T.PerspectiveCamera(42, 1, 0.11, 65);
   const optics = cinema(gl, camera),
     warp = transit();
-  await nextSlice();
+  await nextSlice(0);
   const galaxy = cosmos(grain);
-  await nextSlice();
+  await nextSlice(0);
   const dust = fragments();
   const vapor = cloudPass(grain, movie);
   const terrain = new Map();
@@ -263,14 +269,33 @@ export async function createScene(start, paint, fallback, nextSlice) {
     loading,
     orbitReady = false;
   const materials = {};
+  const hairlines = [];
   async function loadOrbit() {
+    const reflections = movie ? null : loadReflections(economy);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    // A single decoder worker keeps the compressed buffers off the UI
+    // thread. File exports and browsers without blob workers stay synchronous.
+    let worker = false;
+    if (
+      !movie &&
+      location.protocol !== "file:" &&
+      typeof Worker !== "undefined"
+    ) {
+      try {
+        MeshoptDecoder.useWorkers(1);
+        worker = true;
+      } catch {
+        /* The main-thread decoder remains available. */
+      }
+    }
     const [model, background] = await loadOrbitAssets(
       loader,
       makeSky,
       grain,
       nextSlice,
-    );
+    ).finally(() => {
+      if (worker) MeshoptDecoder.useWorkers(0);
+    });
     sky = background;
     sky.uniforms.ratio.value = ratio;
     sky.uniforms.compact.value = +compact;
@@ -282,17 +307,26 @@ export async function createScene(start, paint, fallback, nextSlice) {
       sky.uniforms.earthMap.value,
       sky.uniforms.nightMap.value,
     ]) {
-      await nextSlice();
+      await nextSlice(0);
       gl.initTexture(texture);
     }
-    await nextSlice();
-    scene.environment = environment(gl, movie ? 512 : economy ? 128 : 256);
-    await nextSlice();
+    const baked = await reflections;
+    await nextSlice(0);
+    scene.environment =
+      baked ?? environment(gl, movie ? 512 : economy ? 128 : 256);
+    if (baked) gl.initTexture(baked);
+    await nextSlice(0);
     scene.environmentIntensity = 0.33;
 
     model.scene.traverse((ob) => {
       if (!ob.isMesh) return;
       ob.castShadow = ob.receiveShadow = true;
+      if (economy && ["PV Contact", "dishJoint"].includes(ob.material.name)) {
+        // Hairline strips project to fractions of a pixel during approach.
+        // They remain available in the close-up inspection views.
+        ob.castShadow = false;
+        hairlines.push(ob);
+      }
       if (!materials[ob.material.name]) modifySurface(ob.material, grain);
       materials[ob.material.name] = ob.material;
     });
@@ -300,15 +334,17 @@ export async function createScene(start, paint, fallback, nextSlice) {
     materials.Signal.emissiveIntensity = materials.Core.emissiveIntensity = 0;
     materials.Beacon.emissive.set("#5bdcff");
     materials.Beacon.emissiveIntensity = 1.9;
-    await nextSlice();
-    await optics.prepare(scene, camera);
+    await nextSlice(0);
+    await optics.prepare(scene, camera, nextSlice);
+    await nextSlice(0);
+    await dust.prepare(gl);
     if (!movie)
       await Promise.race([
         document.fonts.ready,
         new Promise((resolve) => setTimeout(resolve, 300)),
       ]);
-    await nextSlice();
-    dust.resize(w, h, gl.getPixelRatio());
+    await nextSlice(0);
+    await dust.resize(w, h, gl.getPixelRatio(), nextSlice);
     await nextSlice();
     orbitReady = true;
     paint();
@@ -551,7 +587,10 @@ export async function createScene(start, paint, fallback, nextSlice) {
       glow.material.color.copy(tint);
       glow.material.opacity = ignition * (0.77 + 0.12 * Math.sin(time * 2.7));
       glow.scale.setScalar(0.31 + 0.16 * slide);
-      rim.intensity = lerp(5.25, 3.6, close);
+      for (const detail of hairlines) detail.visible = look > 0.55;
+      rim.intensity = economy
+        ? lerp(4.05, 3.18, close)
+        : lerp(5.25, 3.6, close);
       fill.intensity = 0.22 + 0.15 * close + 0.17 * look;
       scene.environmentIntensity = 0.3 + 0.17 * close + 0.18 * look;
       focusDist = heading.length();
@@ -602,13 +641,6 @@ export async function createScene(start, paint, fallback, nextSlice) {
     ]);
   else if (start < 0.596) {
     await ensureOrbit();
-    // Defer unrelated shader variants until the orbital view has painted.
-    requestAnimationFrame(async () => {
-      await nextSlice();
-      gl.compile(warp.scene, warp.camera);
-      await nextSlice();
-      gl.compile(galaxy.scene, galaxy.camera);
-    });
   } else if (start >= 0.718) await gl.compileAsync(galaxy.scene, galaxy.camera);
   else await gl.compileAsync(warp.scene, warp.camera);
   // Allocate and draw into the flyover buffer now. Creating it on the
@@ -628,7 +660,35 @@ export async function createScene(start, paint, fallback, nextSlice) {
     );
   }
   if (!economy && start >= 0.965) vapor.render(gl, 0.5, ratio, 0, palettes[0]);
-  return { render, size, prepare };
+  let mapWarm = start >= 0.596 || movie;
+  async function warmMap() {
+    if (mapWarm) return;
+    mapWarm = true;
+    await nextSlice(650);
+    await gl.compileAsync(warp.scene, warp.camera);
+    await nextSlice();
+    await gl.compileAsync(galaxy.scene, galaxy.camera);
+  }
+  async function prime(state) {
+    if (!orbitReady || state.p >= 0.596 || movie) return;
+    // Draw behind the projected preview once, at the *current* scroll value.
+    // Wait for the GPU without a synchronous readback. Never present a stale
+    // pose or reuse the first warm-up frame as the first visible frame.
+    render(state);
+    const sync = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!sync) return;
+    context.flush();
+    try {
+      while (
+        !context.isContextLost() &&
+        context.clientWaitSync(sync, 0, 0) === context.TIMEOUT_EXPIRED
+      )
+        await nextSlice(0);
+    } finally {
+      context.deleteSync(sync);
+    }
+  }
+  return { render, size, prepare, prime, warmMap };
 }
 function glowTexture() {
   const c = document.createElement("canvas");

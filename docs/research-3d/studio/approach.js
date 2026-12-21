@@ -103,6 +103,7 @@ function project(faces, pose, w, h) {
 
 export function approach(root) {
   const sky = root.querySelector(".limb");
+  const sunrise = root.querySelector(".sunrise");
   const fibre = document.getElementById("fibre");
   const map = document.getElementById("mapPreview");
   let faces, width, height;
@@ -116,7 +117,8 @@ export function approach(root) {
     // transitions reversible and only load these textures on approach.
     const tunnel = p >= 0.49 && p < 0.73;
     if (fibre.hidden === tunnel) fibre.hidden = !tunnel;
-    if (map.hidden === p >= 0.64) map.hidden = p < 0.64;
+    const showMap = p >= 0.64;
+    if (map.hidden === showMap) map.hidden = !showMap;
     if (!map.hidden) {
       const open = smooth(p, 0.69, 0.985);
       map.style.transform = "scale(" + (1 + 0.52 * (1 - open)) + ")";
@@ -154,6 +156,23 @@ export function approach(root) {
     const shear = (-(compact ? 0.2392 : 0.52) * phase) / ratio;
     const offset = (compact ? 0.135 : 0.23) * phase * height;
     sky.style.transform = `matrix(1,${shear},0,1,0,${offset})`;
+    // The sun moves along the limb in the sky shader. Keep its disc
+    // independent of the planet so only one highlight crosses the horizon.
+    const sunX = 0.88 + 0.27 * phase,
+      dx = sunX - 0.7;
+    const sunY =
+      (compact ? 0.3245 : 0.508) +
+      dx *
+        ((compact ? 0.18 : 0.43) -
+          dx * (compact ? 0.078 : 0.204) -
+          shear * ratio) -
+      offset / height;
+    sunrise.style.transform =
+      "translate3d(" +
+      sunX * width +
+      "px," +
+      (1 - sunY) * height +
+      "px,0) translate(-50%,-50%)";
     project(faces, pose, width, height);
     root.style.opacity = 1 - smooth(p, 0.535, 0.585);
   }

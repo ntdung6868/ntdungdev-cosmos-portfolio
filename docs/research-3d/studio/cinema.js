@@ -3,7 +3,7 @@ import * as T from "three";
 // Soft optical scatter at 1/5 resolution, followed by close-focus blur and a final grade.
 export function cinema(gl, camera) {
   const atlas = new T.WebGLRenderTarget(1, 1, {
-    depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
+    depthTexture: economy ? null : new T.DepthTexture(1, 1, T.UnsignedIntType),
     samples: economy ? 0 : 4,
     generateMipmaps: false,
   });
@@ -58,6 +58,21 @@ export function cinema(gl, camera) {
     uniform vec3 tint;uniform vec2 clipZ;
     void main(){
        vec3 c=texture2D(image,v).rgb;
+       ${
+         economy
+           ? `
+       // Subpixel diagonal taps use the existing bilinear sampler. Blend only
+       // high contrast edges, leaving lettering, the sky and flat areas alone.
+       vec2 d=px*vec2(.53,.53);
+       vec3 nw=texture2D(image,v-d).rgb, se=texture2D(image,v+d).rgb;
+       vec3 ne=texture2D(image,v+vec2(d.x,-d.y)).rgb;
+       vec3 sw=texture2D(image,v+vec2(-d.x,d.y)).rgb;
+       vec3 mean=(nw+ne+se+sw)*.25;
+       vec3 delta=abs(c-mean);
+       float edgeContrast=max(max(delta.r,delta.g),delta.b);
+       c=mix(c,mean,.74*smoothstep(.032,.24,edgeContrast));
+       `
+           : `
        if(blur>.02){
          float z=texture2D(distances,v).r;
          float dist=clipZ.x*clipZ.y/(clipZ.y-z*(clipZ.y-clipZ.x));
@@ -73,13 +88,15 @@ export function cinema(gl, camera) {
            c=mix(c,sqrt(acc/14.),smoothstep(.28,.81,radius));
          }
        }
+       `
+       }
        vec3 g=vec3(0.);
        vec2 r=vec2(1.,0.);
        for(int i=0;i<${economy ? 4 : 10};i++){
          r=mat2(-.73737,-.67549,.67549,-.73737)*r;
          g+=texture2D(glowMap,v+px*r*(4.+float(i)*1.7)).rgb;
        }
-       c+=g*${economy ? ".065" : ".027"};
+       c+=g*${economy ? ".048" : ".027"};
        c*=1.022-.25*dot(v-.5,v-.5);
        c=pow(c,vec3(1.04,1.026,1.006));
        if(cross>0.){
@@ -97,16 +114,37 @@ export function cinema(gl, camera) {
     }
   `);
   return {
-    async prepare(scene, cam) {
-      // Link with the same framebuffer colour space as the first live draw.
+    async prepare(scene, cam, pause) {
+      // Three links each material synchronously before compileAsync can poll
+      // the driver. Keep the same lights and target, but submit in small sets.
       const prior = gl.getRenderTarget();
-      gl.setRenderTarget(atlas);
-      const lit = gl.compileAsync(scene, cam);
+      const jobs = [];
+      const objects = [];
+      scene.traverse((o) => {
+        if (o.isMesh || o.isSprite) objects.push(o);
+      });
+      const group = new T.Group();
+      for (let i = 0; i < objects.length; i += 8) {
+        group.children = objects.slice(i, i + 8);
+        gl.setRenderTarget(atlas);
+        jobs.push(gl.compileAsync(group, cam, scene));
+        gl.setRenderTarget(prior);
+        await pause(0);
+      }
       gl.setRenderTarget(halo);
-      gl.compile(soft, cam);
+      jobs.push(gl.compileAsync(soft, cam));
       gl.setRenderTarget(prior);
-      gl.compile(grade, cam);
-      await lit;
+      jobs.push(gl.compileAsync(grade, cam));
+      await Promise.all(jobs);
+      // Render the one static sun shadow separately with the camera beyond
+      // the model. This also uploads the geometry before the first lit draw.
+      const shadowCam = cam.clone();
+      shadowCam.position.z = cam.far + 20;
+      shadowCam.updateProjectionMatrix();
+      await pause(0);
+      gl.setRenderTarget(atlas);
+      gl.render(scene, shadowCam);
+      gl.setRenderTarget(prior);
     },
     size(w, h) {
       atlas.setSize(w, h);

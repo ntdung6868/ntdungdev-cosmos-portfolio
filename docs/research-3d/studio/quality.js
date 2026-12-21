@@ -3,11 +3,12 @@
 const options = new URLSearchParams(location.search);
 const movie = options.has("frame");
 const manual = options.get("quality");
-const limited =
+const constrained =
   (navigator.deviceMemory || 8) <= 4 ||
   (navigator.hardwareConcurrency || 8) <= 4 ||
-  navigator.connection?.saveData ||
-  (matchMedia("(pointer: coarse)").matches && innerWidth <= 850);
+  navigator.connection?.saveData;
+const limited =
+  constrained || (matchMedia("(pointer: coarse)").matches && innerWidth <= 850);
 export const economy =
   !movie && (manual === "eco" || (manual !== "high" && limited));
 // Leave the input frame to the lightweight camera. Wait for a short gap
@@ -16,31 +17,42 @@ let inputAt = -Infinity;
 export function noteInput() {
   inputAt = performance.now();
 }
-export function nextSlice() {
+export function nextSlice(maxWait = economy ? 210 : 120) {
   if (movie) return Promise.resolve();
-  const end = performance.now() + (economy ? 420 : 250);
+  const end = performance.now() + maxWait;
   return new Promise((resolve) => {
     function resume(now) {
-      if (now < end && now - inputAt < (economy ? 145 : 90))
+      if (maxWait && now < end && now - inputAt < (economy ? 185 : 100))
         requestAnimationFrame(resume);
-      else resolve();
+      // Do not run decode, shader creation and uploads as microtasks inside
+      // the rAF callback that just moved the lightweight camera.
+      else if (globalThis.scheduler?.postTask)
+        scheduler.postTask(resolve, { priority: "background" });
+      else setTimeout(resolve, 0);
     }
     requestAnimationFrame(resume);
   });
 }
 export function budget(resize) {
-  const ceiling = movie ? 2550000 : economy ? 460000 : 1760000;
+  const ceiling = movie
+    ? 2550000
+    : economy
+      ? constrained
+        ? 575000
+        : 830000
+      : 1760000;
+  const densityLimit = economy ? (constrained ? 1.27 : 1.55) : 1.75;
+  let stable = 0,
+    pixels = 0;
   let cap = ceiling,
     elapsed = 0,
     slow = 0,
     samples = 0,
-    lock = 1;
+    lock = 1.7;
   function factor(w, h) {
-    let density = Math.min(
-      devicePixelRatio,
-      economy ? 1.05 : 1.75,
-      Math.sqrt(cap / (w * h)),
-    );
+    const native = Math.min(devicePixelRatio, densityLimit);
+    pixels = w * h * native * native;
+    const density = Math.min(native, Math.sqrt(cap / (w * h)));
     document.body.dataset.quality =
       cap < ceiling ? "adaptive" : economy ? "eco" : "high";
     return density;
@@ -56,13 +68,26 @@ export function budget(resize) {
     samples++;
     if (dt > 0.026) slow++;
     if (elapsed < 1.75) return;
-    if (slow > samples * 0.39 && cap > 235000) {
-      cap = Math.max(
-        235000,
-        Math.min(cap, innerWidth * innerHeight * devicePixelRatio ** 2) * 0.69,
-      );
+    // Reclaim detail only after several healthy samples. Never resize the
+    // drawing buffer repeatedly at the top or bottom of its effective range.
+    const maximum = Math.min(pixels, ceiling);
+    const minimum = Math.min(maximum, 260000);
+    stable =
+      slow < samples * 0.05 && elapsed / samples < 0.021 ? stable + elapsed : 0;
+    if (slow > samples * 0.39 && Math.min(cap, maximum) > minimum) {
+      cap = Math.max(minimum, Math.min(cap, maximum) * 0.77);
       resize();
       lock = 3;
+    } else if (
+      stable > 6 &&
+      cap < ceiling &&
+      performance.now() - inputAt > 650
+    ) {
+      const prior = cap;
+      cap = cap * 1.2 >= maximum ? ceiling : cap * 1.2;
+      if (prior < maximum) resize();
+      lock = 3;
+      stable = 0;
     }
     elapsed = slow = samples = 0;
   }

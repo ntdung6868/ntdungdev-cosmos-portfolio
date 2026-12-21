@@ -1,8 +1,9 @@
 import * as T from "three";
+import { economy } from "./quality.js";
 
 // Sample actual letterforms once per layout. All travel is analytic in scroll
 // position so reversing direction or jumping to a frame needs no simulation.
-function sampleText(w, h, count) {
+async function sampleText(w, h, count, pause) {
   const pixels = document.createElement("canvas");
   const ctx = pixels.getContext("2d", { willReadFrequently: true });
   const samples = new Float32Array(count * 3);
@@ -12,13 +13,16 @@ function sampleText(w, h, count) {
     (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
   const spans = [...document.querySelectorAll("#intro h1 span")];
   let n = 0;
-  spans.forEach((line, row) => {
+  for (const [row, line] of spans.entries()) {
+    if (pause && row) await pause(0);
     const box = line.getBoundingClientRect();
-    if (!box.width || !box.height) return;
+    if (!box.width || !box.height) continue;
     const css = getComputedStyle(line);
     const width = box.width - parseFloat(css.paddingRight);
     const height = parseFloat(css.lineHeight);
-    const scale = Math.min(2, 840 / box.width);
+    const scale = economy
+      ? Math.min(1.25, 480 / box.width)
+      : Math.min(2, 840 / box.width);
     const cols = (pixels.width = Math.ceil(box.width * scale));
     const rows = (pixels.height = Math.ceil(box.height * scale));
     ctx.scale(scale, scale);
@@ -33,6 +37,7 @@ function sampleText(w, h, count) {
     ctx.scale(width / metrics.width, 1);
     ctx.fillText(line.textContent, 0, (height + asc - desc) * 0.5);
     const data = ctx.getImageData(0, 0, cols, rows).data;
+    if (pause) await pause(0);
     const end = Math.round(((row + 1) * count) / spans.length);
     for (let tries = 0; tries < count * 14 && n < end; tries++) {
       const u = rand(),
@@ -49,8 +54,9 @@ function sampleText(w, h, count) {
       seeds[n * 4 + 2] = rand();
       seeds[n * 4 + 3] = rand();
       n++;
+      if (pause && n % 1024 === 0) await pause(0);
     }
-  });
+  }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.BufferAttribute(samples, 3));
   geometry.setAttribute("seed", new T.BufferAttribute(seeds, 4));
@@ -142,7 +148,8 @@ export function fragments() {
   scene.add(cloud);
   let bounds = "";
   return {
-    resize(w, h, dpr) {
+    prepare: (gl) => gl.compileAsync(scene, camera),
+    async resize(w, h, dpr, pause) {
       if (!w || !h) return;
       uniforms.screen.value.set(w, h);
       uniforms.scale.value =
@@ -158,8 +165,18 @@ export function fragments() {
       ].join("/");
       if (bounds === key) return;
       bounds = key;
+      const next = await sampleText(
+        w,
+        h,
+        economy ? 4200 : w < 650 ? 7800 : 14800,
+        pause,
+      );
+      if (bounds !== key) {
+        next.dispose();
+        return;
+      }
       cloud.geometry.dispose();
-      cloud.geometry = sampleText(w, h, w < 650 ? 7800 : 14800);
+      cloud.geometry = next;
     },
     update(p, x, y, time) {
       uniforms.progress.value = p;

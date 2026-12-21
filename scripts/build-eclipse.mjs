@@ -39,6 +39,8 @@ const assets = [
   "portrait-orbit-start.webp",
   "gravity-start.webp",
   "portrait-gravity-start.webp",
+  "lighting-128.bin",
+  "lighting-256.bin",
   "relay.glb",
   "track.json",
   "Tri-Dung-Nguyen-CV.pdf",

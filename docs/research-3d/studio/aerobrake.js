@@ -1,6 +1,9 @@
 import { economy } from "./quality.js";
 import * as T from "three";
 
+// All six planets use identical immutable vertex data. Only their materials,
+// orientation and scale differ. Keep this lazy for non-map imports.
+let sphere, atmosphere;
 // A view in the orbit map and a close flyover share the same mesh and sun.
 export function globe(grain, hue, kind) {
   const uniforms = {
@@ -82,11 +85,15 @@ export function globe(grain, hue, kind) {
   `,
   });
   const body = new T.Mesh(
-    new T.SphereGeometry(1, economy ? 76 : 144, economy ? 56 : 96),
+    (sphere ??= new T.SphereGeometry(1, economy ? 76 : 144, economy ? 56 : 96)),
     material,
   );
   const shell = new T.Mesh(
-    new T.SphereGeometry(1.15, economy ? 48 : 84, economy ? 32 : 56),
+    (atmosphere ??= new T.SphereGeometry(
+      1.15,
+      economy ? 48 : 84,
+      economy ? 32 : 56,
+    )),
     new T.ShaderMaterial({
       vertexShader,
       uniforms,

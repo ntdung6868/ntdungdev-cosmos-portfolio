@@ -38,6 +38,13 @@ function difference(a, b) {
   return +((100 * n) / a.pixels.length).toFixed(2);
 }
 
+function touch(cdp, type, y) {
+  return cdp.send("Input.dispatchTouchEvent", {
+    type,
+    touchPoints: y === undefined ? [] : [{ x: 194, y: Math.round(y), id: 1 }],
+  });
+}
+
 async function gesture(page, cdp, mobile, delta) {
   const startY = await page.evaluate(() => scrollY);
   if (!mobile) await page.mouse.wheel(0, delta);
@@ -45,20 +52,18 @@ async function gesture(page, cdp, mobile, delta) {
     // The contact slows to a stop before lifting so inertial scrolling doesn't
     // carry the phone past the satellite. Allow for Chrome's initial touch slop.
     const start = delta > 0 ? 635 : 245;
-    const send = (type, y) =>
-      cdp.send("Input.dispatchTouchEvent", {
-        type,
-        touchPoints:
-          y === undefined ? [] : [{ x: 194, y: Math.round(y), id: 1 }],
-      });
-    await send("touchStart", start);
+    await touch(cdp, "touchStart", start);
     for (let i = 1; i <= 10; i++) {
       const reach = 1 - (1 - i / 10) ** 2;
-      await send("touchMove", start - (delta + Math.sign(delta) * 15) * reach);
+      await touch(
+        cdp,
+        "touchMove",
+        start - (delta + Math.sign(delta) * 15) * reach,
+      );
       await page.waitForTimeout(18);
     }
     await page.waitForTimeout(140);
-    await send("touchEnd");
+    await touch(cdp, "touchEnd");
   }
   await page.waitForFunction(
     ({ startY, delta }) => {
@@ -73,13 +78,135 @@ async function gesture(page, cdp, mobile, delta) {
   );
 }
 
-async function check(browser, mobile) {
+// Release WebGL under an advancing finger. Avoid screenshots while measuring
+// rAF intervals: read a face's actual perspective transform during the fade.
+async function movingHandoff(page, cdp, release) {
+  await page.evaluate(() => {
+    const bar = document.querySelector("#seek");
+    const preview = document.querySelector("#approach");
+    const wing = preview.querySelector(".relay-face:not([hidden])");
+    const canvas = document.querySelector("#viewport");
+    const frames = [],
+      tasks = [];
+    window.handoff = { frames, tasks };
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries())
+        tasks.push(Math.round(entry.duration));
+    }).observe({ type: "longtask" });
+    let lastPose;
+    requestAnimationFrame(function sample(t) {
+      const phase = !canvas.classList.contains("present")
+        ? "preview"
+        : preview.hidden
+          ? "live"
+          : "blend";
+      const pose = wing.style.transform;
+      const opacity =
+        phase === "preview" ? 0 : Number(getComputedStyle(canvas).opacity);
+      frames.push({
+        t,
+        phase,
+        p: bar.valueAsNumber,
+        y: scrollY,
+        opacity,
+        moved: !!lastPose && pose !== lastPose,
+      });
+      lastPose = pose;
+      requestAnimationFrame(sample);
+    });
+  });
+
+  // Traverse a short distance per sample. Additional strokes are only needed
+  // on a slow connection. Stay in the satellite chapter throughout the fade.
+  let live = false;
+  for (let stroke = 0; stroke < 3 && !live; stroke++) {
+    let y = 675;
+    await touch(cdp, "touchStart", y);
+    for (let i = 1; i <= 138; i++) {
+      y -= i <= 6 ? 10 : 2;
+      await touch(cdp, "touchMove", y);
+      await page.waitForTimeout(17);
+      if (!stroke && i === 7) {
+        await page.waitForFunction(
+          () => document.querySelector("#seek").valueAsNumber > 0,
+        );
+        release();
+      }
+      if (
+        i % 5 === 0 &&
+        (await page.evaluate(
+          () => window.handoff.frames.at(-1)?.phase === "live",
+        ))
+      ) {
+        live = true;
+        break;
+      }
+    }
+    await touch(cdp, "touchEnd");
+  }
+  await page.waitForFunction(() => {
+    const f = window.handoff.frames.at(-1);
+    return (
+      f?.phase === "live" &&
+      Math.abs(
+        f.p / 10000 -
+          scrollY / (document.documentElement.scrollHeight - innerHeight),
+      ) < 0.00015
+    );
+  });
+  const { frames, tasks } = await page.evaluate(() => window.handoff);
+  const durations = frames.map((f, i) =>
+    i ? Math.round(f.t - frames[i - 1].t) : 0,
+  );
+  const blend = frames.filter((f) => f.phase === "blend");
+  const firstLive = frames.find((f) => f.phase === "live");
+  const steps = frames.slice(1).map((f, i) => f.p - frames[i].p);
+  // Report scheduling stalls, including frames with no progress. A particular
+  // refresh rate is not required for a successful input and camera handoff.
+  console.log("Mobile sustained handoff", {
+    maxRafMs: Object.fromEntries(
+      ["preview", "blend", "live"].map((phase) => [
+        phase,
+        Math.max(0, ...durations.filter((_, i) => frames[i].phase === phase)),
+      ]),
+    ),
+    largestGapsMs: durations.sort((a, b) => b - a).slice(0, 4),
+    longTasks: tasks.length,
+    longestTaskMs: Math.max(0, ...tasks),
+    blendFrames: blend.length,
+    blendPoseChanges: blend.filter((f) => f.moved).length,
+    blendProgress: [blend[0]?.p, firstLive.p],
+    finalProgress: frames.at(-1).p,
+    largestStep: Math.max(...steps),
+    regressions: steps.filter((n) => n < 0).length,
+  });
+  assert.ok(live && blend.length, "Missed the mobile dissolve during input");
+  assert.ok(
+    blend.some((f) => f.moved && f.opacity > 0 && f.opacity < 1),
+    "Satellite stopped during the dissolve",
+  );
+  assert.ok(
+    firstLive.opacity >= 0.99,
+    "Preview disappeared before WebGL covered it",
+  );
+  assert.ok(
+    steps.every((n) => n >= 0),
+    "Camera reversed during forward input",
+  );
+  assert.ok(
+    firstLive.p > blend[0].p && firstLive.y > blend[0].y,
+    "Scroll stopped during the dissolve",
+  );
+}
+
+async function check(browser, mobile, advancing = false) {
   const page = await browser.newPage({
     viewport: mobile
       ? { width: 390, height: 844 }
       : { width: 1440, height: 900 },
     isMobile: mobile,
     hasTouch: mobile,
+    deviceScaleFactor: advancing ? 2 : 1,
     serviceWorkers: "block",
     reducedMotion: "no-preference",
   });
@@ -102,7 +229,7 @@ async function check(browser, mobile) {
   const held = new Promise((resolve) => (release = resolve));
   // On a slow phone even the full-detail textures may arrive late. The
   // inline geometry and tiny atlas must work with those requests held too.
-  if (mobile)
+  if (mobile && !advancing)
     await page.route(
       /\/(?:relay-(?:lite|eco)|(?:portrait-)?limb)\.webp$/,
       async (route) => {
@@ -126,6 +253,12 @@ async function check(browser, mobile) {
     assert.equal(await page.getAttribute("body", "data-ready"), null);
     assert.equal(await page.textContent("#status"), "");
     assert.ok(await page.isVisible("#intro h1"));
+
+    if (advancing) {
+      await movingHandoff(page, cdp, release);
+      assert.deepEqual(errors, []);
+      return;
+    }
 
     const snapshot = () => frame(page, mobile);
     const scroll = (delta) => gesture(page, cdp, mobile, delta);
@@ -225,9 +358,13 @@ async function check(browser, mobile) {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
     const failures = [];
-    for (const mobile of [false, true]) {
+    for (const [mobile, advancing] of [
+      [false, false],
+      [true, false],
+      [true, true],
+    ]) {
       try {
-        await check(browser, mobile);
+        await check(browser, mobile, advancing);
       } catch (e) {
         failures.push(e);
       }
